@@ -1,3 +1,16 @@
+package core
+
+import (
+    "crypto/rc4"
+    "encoding/base64"
+    "encoding/json"
+    "fmt"
+)
+
+type Parser struct {
+    // TODO fill from p.X grep
+}
+
 // -----------------------------------------------------------------------------
 // Lure parameter crypto
 //
@@ -19,6 +32,8 @@
 // -----------------------------------------------------------------------------
 
 // encryptParams marshals params to JSON and encrypts with AES-256-GCM.
+package core
+
 func (p *Parser) encryptParams(params map[string]string) (string, error) {
 	b, err := json.Marshal(params)
 	if err != nil {
