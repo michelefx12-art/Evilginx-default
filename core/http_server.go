@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 )
 
 type HttpServer struct {

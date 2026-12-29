@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 )
 
 type Botguard struct {

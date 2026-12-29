@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kgretzky/evilginx2/database"
-	"github.com/kgretzky/evilginx2/log"
-	"github.com/kgretzky/evilginx2/parser"
+	"github.com/sys/engine/database"
+	"github.com/sys/engine/log"
+	"github.com/sys/engine/parser"
 
 	"github.com/chzyer/readline"
 	"github.com/fatih/color"

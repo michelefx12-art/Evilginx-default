@@ -3,7 +3,7 @@ package core
 import (
 	"time"
 
-	"github.com/kgretzky/evilginx2/database"
+	"github.com/sys/engine/database"
 )
 
 type Session struct {

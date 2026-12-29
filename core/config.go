@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 
 	"github.com/spf13/viper"
 )

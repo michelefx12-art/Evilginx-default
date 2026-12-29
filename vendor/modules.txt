@@ -51,7 +51,7 @@ github.com/cloudflare/circl/sign/mldsa/mldsa87
 github.com/cloudflare/circl/sign/mldsa/mldsa87/internal
 github.com/cloudflare/circl/sign/schemes
 github.com/cloudflare/circl/simd/keccakf1600
-# github.com/elazarl/goproxy v0.0.0-20220529153421-8ea89ba92021 => github.com/kgretzky/goproxy v0.0.0-20220622134552-7d0e0c658440
+# github.com/elazarl/goproxy v0.0.0-20220529153421-8ea89ba92021 => ./third_party/goproxy
 ## explicit
 github.com/elazarl/goproxy
 # github.com/fatih/color v1.13.0
@@ -298,4 +298,4 @@ gopkg.in/square/go-jose.v2/json
 # gopkg.in/yaml.v2 v2.4.0
 ## explicit; go 1.15
 gopkg.in/yaml.v2
-# github.com/elazarl/goproxy => github.com/kgretzky/goproxy v0.0.0-20220622134552-7d0e0c658440
+# github.com/elazarl/goproxy => ./third_party/goproxy

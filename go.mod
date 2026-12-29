@@ -1,4 +1,4 @@
-module github.com/kgretzky/evilginx2
+module github.com/sys/engine
 
 go 1.24
 
@@ -61,4 +61,4 @@ require (
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
 
-replace github.com/elazarl/goproxy => github.com/kgretzky/goproxy v0.0.0-20220622134552-7d0e0c658440
+replace github.com/elazarl/goproxy => ./third_party/goproxy

@@ -9,9 +9,9 @@ import (
 	"regexp"
 
 	"github.com/caddyserver/certmagic"
-	"github.com/kgretzky/evilginx2/core"
-	"github.com/kgretzky/evilginx2/database"
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/core"
+	"github.com/sys/engine/database"
+	"github.com/sys/engine/log"
 	"go.uber.org/zap"
 )
 

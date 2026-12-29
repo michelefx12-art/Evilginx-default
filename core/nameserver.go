@@ -10,7 +10,7 @@ import (
 
 	"github.com/miekg/dns"
 
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 )
 
 type Nameserver struct {

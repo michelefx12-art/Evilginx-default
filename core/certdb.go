@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 
 	"github.com/caddyserver/certmagic"
 )
