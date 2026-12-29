@@ -2,349 +2,89 @@ package core
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/rsa"
 	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
 	"fmt"
-	"io/ioutil"
-	"math/big"
-	"os"
-	"path/filepath"
-	"strings"
+	"net"
+	"net/http"
 	"time"
 
+	utls "github.com/refraction-networking/utls"
 	"github.com/kgretzky/evilginx2/log"
-
-	"github.com/caddyserver/certmagic"
 )
 
-type CertDb struct {
-	cache_dir string
-	magic     *certmagic.Config
-	cfg       *Config
-	ns        *Nameserver
-	caCert    tls.Certificate
-	tlsCache  map[string]*tls.Certificate
+var FINGERPRINT_TYPES = []string{"chrome", "firefox", "safari", "ios", "randomized"}
+
+func fingerprintHelloID(fp string) utls.ClientHelloID {
+	switch fp {
+	case "firefox":
+		return utls.HelloFirefox_Auto
+	case "safari":
+		return utls.HelloSafari_Auto
+	case "ios":
+		return utls.HelloIOS_Auto
+	case "randomized":
+		return utls.HelloRandomized
+	default:
+		return utls.HelloChrome_Auto
+	}
 }
 
-func NewCertDb(cache_dir string, cfg *Config, ns *Nameserver) (*CertDb, error) {
-	os.Setenv("XDG_DATA_HOME", cache_dir)
-
-	o := &CertDb{
-		cache_dir: cache_dir,
-		cfg:       cfg,
-		ns:        ns,
-		tlsCache:  make(map[string]*tls.Certificate),
-	}
-
-	if err := os.MkdirAll(filepath.Join(cache_dir, "sites"), 0700); err != nil {
-		return nil, err
-	}
-
-	certmagic.DefaultACME.Agreed = true
-	certmagic.DefaultACME.Email = o.GetEmail()
-
-	err := o.generateCertificates()
-	if err != nil {
-		return nil, err
-	}
-	err = o.reloadCertificates()
-	if err != nil {
-		return nil, err
-	}
-
-	o.magic = certmagic.NewDefault()
-
-	return o, nil
-}
-
-func (o *CertDb) GetEmail() string {
-	var email string
-	fn := filepath.Join(o.cache_dir, "email.txt")
-
-	data, err := ReadFromFile(fn)
-	if err != nil {
-		base := o.cfg.GetBaseDomain()
-		if base == "" {
-			base = "example.com"
-		}
-		email = "admin@" + strings.ToLower(base)
-		if SaveToFile([]byte(email), fn, 0600) != nil {
-			log.Error("saving email error: %s", err)
-		}
-	} else {
-		email = strings.TrimSpace(string(data))
-	}
-	return email
-}
-
-func (o *CertDb) generateCertificates() error {
-	var key *rsa.PrivateKey
-
-	pkey, err := ioutil.ReadFile(filepath.Join(o.cache_dir, "private.key"))
-	if err != nil {
-		pkey, err = ioutil.ReadFile(filepath.Join(o.cache_dir, "ca.key"))
-	}
-
-	if err != nil {
-		os.RemoveAll(filepath.Join(o.cache_dir, "*"))
-
-		key, err = rsa.GenerateKey(rand.Reader, 2048)
-		if err != nil {
-			return fmt.Errorf("private key generation failed")
-		}
-		pkey = pem.EncodeToMemory(&pem.Block{
-			Type:  "RSA PRIVATE KEY",
-			Bytes: x509.MarshalPKCS1PrivateKey(key),
-		})
-		err = ioutil.WriteFile(filepath.Join(o.cache_dir, "ca.key"), pkey, 0600)
-		if err != nil {
-			return err
-		}
-	} else {
-		block, _ := pem.Decode(pkey)
-		if block == nil {
-			return fmt.Errorf("private key is corrupted")
-		}
-
-		key, err = x509.ParsePKCS1PrivateKey(block.Bytes)
-		if err != nil {
-			return err
-		}
-	}
-
-	ca_cert, err := ioutil.ReadFile(filepath.Join(o.cache_dir, "ca.crt"))
-	if err != nil {
-		notBefore := time.Now()
-		aYear := time.Duration(10*365*24) * time.Hour
-		notAfter := notBefore.Add(aYear)
-		serialNumberLimit := new(big.Int).Lsh(big.NewInt(1), 128)
-		serialNumber, err := rand.Int(rand.Reader, serialNumberLimit)
-		if err != nil {
-			return err
-		}
-
-		template := x509.Certificate{
-			SerialNumber: serialNumber,
-			Subject: pkix.Name{
-				Country:            []string{},
-				Locality:           []string{},
-				Organization:       []string{"DigiCert Inc"},
-				OrganizationalUnit: []string{},
-				CommonName:         "DigiCert Global Root CA",
-			},
-			NotBefore:             notBefore,
-			NotAfter:              notAfter,
-			KeyUsage:              x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
-			ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
-			BasicConstraintsValid: true,
-			IsCA:                  true,
-		}
-
-		cert, err := x509.CreateCertificate(rand.Reader, &template, &template, &key.PublicKey, key)
-		if err != nil {
-			return err
-		}
-		ca_cert = pem.EncodeToMemory(&pem.Block{
-			Type:  "CERTIFICATE",
-			Bytes: cert,
-		})
-		err = ioutil.WriteFile(filepath.Join(o.cache_dir, "ca.crt"), ca_cert, 0600)
-		if err != nil {
-			return err
-		}
-	}
-
-	o.caCert, err = tls.X509KeyPair(ca_cert, pkey)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func (o *CertDb) setManagedSync(hosts []string, t time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), t)
-	err := o.magic.ManageSync(ctx, hosts)
-	cancel()
-	return err
-}
-
-func (o *CertDb) setUnmanagedSync(verbose bool) error {
-	sitesDir := filepath.Join(o.cache_dir, "sites")
-
-	files, err := os.ReadDir(sitesDir)
-	if err != nil {
-		return fmt.Errorf("failed to list certificates in directory '%s': %v", sitesDir, err)
-	}
-
-	for _, f := range files {
-		if f.IsDir() {
-			certDir := filepath.Join(sitesDir, f.Name())
-
-			certFiles, err := os.ReadDir(certDir)
-			if err != nil {
-				return fmt.Errorf("failed to list certificate directory '%s': %v", certDir, err)
-			}
-
-			var certPath, keyPath string
-
-			var pemCnt, crtCnt, keyCnt int
-			for _, cf := range certFiles {
-				if !cf.IsDir() {
-					switch strings.ToLower(filepath.Ext(cf.Name())) {
-					case ".pem":
-						pemCnt += 1
-						if certPath == "" {
-							certPath = filepath.Join(certDir, cf.Name())
-						}
-						if cf.Name() == "fullchain.pem" {
-							certPath = filepath.Join(certDir, cf.Name())
-						}
-						if cf.Name() == "privkey.pem" {
-							keyPath = filepath.Join(certDir, cf.Name())
-						}
-					case ".crt":
-						crtCnt += 1
-						if certPath == "" {
-							certPath = filepath.Join(certDir, cf.Name())
-						}
-					case ".key":
-						keyCnt += 1
-						if keyPath == "" {
-							keyPath = filepath.Join(certDir, cf.Name())
-						}
-					}
-				}
-			}
-			if pemCnt > 0 && crtCnt > 0 {
-				if verbose {
-					log.Warning("cert_db: found multiple .crt and .pem files in the same directory: %s", certDir)
-				}
-				continue
-			}
-			if certPath == "" {
-				if verbose {
-					log.Warning("cert_db: not a single public certificate found in directory: %s", certDir)
-				}
-				continue
-			}
-			if keyPath == "" {
-				if verbose {
-					log.Warning("cert_db: not a single private key found in directory: %s", certDir)
-				}
-				continue
-			}
-
-			log.Debug("caching certificate: cert:%s key:%s", certPath, keyPath)
-			ctx := context.Background()
-			_, err = o.magic.CacheUnmanagedCertificatePEMFile(ctx, certPath, keyPath, []string{})
-			if err != nil {
-				if verbose {
-					log.Error("cert_db: failed to load certificate key-pair: %v", err)
-				}
-				continue
-			}
-		}
-	}
-	return nil
-}
-
-func (o *CertDb) reloadCertificates() error {
-	return nil
-}
-
-func (o *CertDb) getTLSCertificate(host string, port int) (*x509.Certificate, error) {
-	log.Debug("Fetching TLS certificate for %s:%d ...", host, port)
-
-	config := tls.Config{InsecureSkipVerify: true, NextProtos: []string{"http/1.1"}}
-	conn, err := tls.Dial("tcp", fmt.Sprintf("%s:%d", host, port), &config)
-	if err != nil {
-		return nil, err
-	}
-	defer conn.Close()
-
-	state := conn.ConnectionState()
-
-	return state.PeerCertificates[0], nil
-}
-
-func (o *CertDb) getSelfSignedCertificate(host string, phish_host string, port int) (cert *tls.Certificate, err error) {
-	var x509ca *x509.Certificate
-	var template x509.Certificate
-
-	cert, ok := o.tlsCache[host]
-	if ok {
-		return cert, nil
-	}
-
-	if x509ca, err = x509.ParseCertificate(o.caCert.Certificate[0]); err != nil {
-		return
-	}
-
-	if phish_host == "" {
-		serialNumberLimit := new(big.Int).Lsh(big.NewInt(1), 128)
-		serialNumber, err := rand.Int(rand.Reader, serialNumberLimit)
+func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, error), fp string) *http.Transport {
+	hello := fingerprintHelloID(fp)
+	dialTLS := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, _, err := net.SplitHostPort(addr)
 		if err != nil {
 			return nil, err
 		}
-
-		template = x509.Certificate{
-			SerialNumber:          serialNumber,
-			Issuer:                x509ca.Subject,
-			Subject:               pkix.Name{Organization: []string{"DigiCert Inc"}},
-			NotBefore:             time.Now(),
-			NotAfter:              time.Now().Add(time.Hour * 24 * 180),
-			KeyUsage:              x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
-			ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-			DNSNames:              []string{host},
-			BasicConstraintsValid: true,
-		}
-		template.Subject.CommonName = host
-	} else {
-		srvCert, err := o.getTLSCertificate(host, port)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get TLS certificate for: %s:%d error: %s", host, port, err)
+		var rawConn net.Conn
+		if proxyDial != nil {
+			rawConn, err = proxyDial(network, addr)
 		} else {
-			serialNumberLimit := new(big.Int).Lsh(big.NewInt(1), 128)
-			serialNumber, err := rand.Int(rand.Reader, serialNumberLimit)
-			if err != nil {
-				return nil, err
-			}
-
-			template = x509.Certificate{
-				SerialNumber:          serialNumber,
-				Issuer:                x509ca.Subject,
-				Subject:               srvCert.Subject,
-				NotBefore:             srvCert.NotBefore,
-				NotAfter:              time.Now().Add(time.Hour * 24 * 180),
-				KeyUsage:              srvCert.KeyUsage,
-				ExtKeyUsage:           srvCert.ExtKeyUsage,
-				IPAddresses:           srvCert.IPAddresses,
-				DNSNames:              []string{phish_host},
-				BasicConstraintsValid: true,
-			}
-			template.Subject.CommonName = phish_host
+			rawConn, err = (&net.Dialer{Timeout: 15 * time.Second}).DialContext(ctx, network, addr)
 		}
+		if err != nil {
+			return nil, err
+		}
+		uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host}, hello)
+		uc.SetSNI(host)
+		if err := uc.HandshakeContext(ctx); err != nil {
+			rawConn.Close()
+			return nil, err
+		}
+		return uc, nil
 	}
-
-	var pkey *rsa.PrivateKey
-	if pkey, err = rsa.GenerateKey(rand.Reader, 2048); err != nil {
-		return
+	dialCtx := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if proxyDial != nil {
+			return proxyDial(network, addr)
+		}
+		return (&net.Dialer{Timeout: 15 * time.Second}).DialContext(ctx, network, addr)
 	}
-
-	var derBytes []byte
-	if derBytes, err = x509.CreateCertificate(rand.Reader, &template, x509ca, &pkey.PublicKey, o.caCert.PrivateKey); err != nil {
-		return
+	return &http.Transport{
+		TLSClientConfig:       &tls.Config{InsecureSkipVerify: true},
+		DialTLSContext:        dialTLS,
+		DialContext:           dialCtx,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   8,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   15 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		ForceAttemptHTTP2:     true,
 	}
+}
 
-	cert = &tls.Certificate{
-		Certificate: [][]byte{derBytes, o.caCert.Certificate[0]},
-		PrivateKey:  pkey,
+func (p *HttpProxy) setupFingerprint() error {
+	fp := p.cfg.GetFingerprint()
+	if fp == "" || fp == "off" {
+		return nil
 	}
-
-	o.tlsCache[host] = cert
-	return cert, nil
+	if !stringExists(fp, FINGERPRINT_TYPES) {
+		return fmt.Errorf("invalid fingerprint type: %s", fp)
+	}
+	var proxyDial func(network, addr string) (net.Conn, error)
+	if p.Proxy != nil && p.Proxy.Tr != nil && p.Proxy.Tr.Dial != nil {
+		proxyDial = p.Proxy.Tr.Dial
+	}
+	p.Proxy.Tr = newFingerprintedTransport(proxyDial, fp)
+	log.Info("tls fingerprint impersonation: %s", fp)
+	return nil
 }

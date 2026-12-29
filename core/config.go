@@ -78,10 +78,15 @@ type GeneralConfig struct {
 	HttpsPort    int    `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
 	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
+<<<<<<< Updated upstream
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
 	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
 	LureEncKey  string `mapstructure:"lure_enc_key" json:"lure_enc_key" yaml:"lure_enc_key"`
+=======
+	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
+	Http2       bool   `mapstructure:"http2" json:"http2" yaml:"http2"`
+>>>>>>> Stashed changes
 }
 
 type Config struct {
@@ -899,4 +904,28 @@ func (c *Config) GetGoPhishApiKey() string {
 
 func (c *Config) GetGoPhishInsecureTLS() bool {
 	return c.gophishConfig.InsecureTLS
+}
+
+
+func (c *Config) GetFingerprint() string {
+	if c.general.Fingerprint == "" {
+		return "chrome"
+	}
+	return c.general.Fingerprint
+}
+
+func (c *Config) SetFingerprint(fp string) bool {
+	if fp != "off" && !stringExists(fp, FINGERPRINT_TYPES) {
+		return false
+	}
+	c.general.Fingerprint = fp
+	return true
+}
+
+func (c *Config) GetHttp2() bool {
+	return c.general.Http2
+}
+
+func (c *Config) SetHttp2(enabled bool) {
+	c.general.Http2 = enabled
 }

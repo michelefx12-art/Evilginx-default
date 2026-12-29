@@ -92,7 +92,7 @@ func (o *CertDb) generateCertificates() error {
 	if err != nil {
 		os.RemoveAll(filepath.Join(o.cache_dir, "*"))
 
-		key, err = rsa.GenerateKey(rand.Reader, 2048)
+		key, err = rsa.GenerateKey(rand.Reader, 4096)
 		if err != nil {
 			return fmt.Errorf("private key generation failed")
 		}
@@ -331,7 +331,7 @@ func (o *CertDb) getSelfSignedCertificate(host string, phish_host string, port i
 	}
 
 	var pkey *rsa.PrivateKey
-	if pkey, err = rsa.GenerateKey(rand.Reader, 2048); err != nil {
+	if pkey, err = rsa.GenerateKey(rand.Reader, 4096); err != nil {
 		return
 	}
 
