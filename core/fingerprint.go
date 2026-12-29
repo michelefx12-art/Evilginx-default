@@ -29,7 +29,7 @@ func fingerprintHelloID(fp string) utls.ClientHelloID {
 	}
 }
 
-func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, error), fp string) *http.Transport {
+func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, error), fp string, upstreamH2 bool) *http.Transport {
 	hello := fingerprintHelloID(fp)
 	dialTLS := func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, _, err := net.SplitHostPort(addr)
@@ -45,7 +45,11 @@ func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, e
 		if err != nil {
 			return nil, err
 		}
-		uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host, NextProtos: []string{"h2", "http/1.1"}}, hello)
+		nextProtos := []string{"h2", "http/1.1"}
+                        if !upstreamH2 {
+                                nextProtos = []string{"http/1.1"}
+                        }
+                        uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host, NextProtos: nextProtos}, hello)
 		uc.SetSNI(host)
 		if err := uc.HandshakeContext(ctx); err != nil {
 			rawConn.Close()
@@ -68,7 +72,7 @@ func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, e
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
-		ForceAttemptHTTP2:     true,
+		ForceAttemptHTTP2:     upstreamH2,
 	}
 }
 
@@ -84,7 +88,7 @@ func (p *HttpProxy) setupFingerprint() error {
 	if p.Proxy != nil && p.Proxy.Tr != nil && p.Proxy.Tr.Dial != nil {
 		proxyDial = p.Proxy.Tr.Dial
 	}
-	p.Proxy.Tr = newFingerprintedTransport(proxyDial, fp)
+	p.Proxy.Tr = newFingerprintedTransport(proxyDial, fp, p.cfg.GetUpstreamH2())
 	log.Info("tls fingerprint impersonation: %s", fp)
 	return nil
 }
