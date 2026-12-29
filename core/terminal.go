@@ -1876,3 +1876,41 @@ default:
 return fmt.Errorf("domains: unknown subcommand %q", args[1])
 }
 }
+
+// handleReplay implements `replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]`.
+func (t *Terminal) handleReplay(args []string) error {
+if len(args) < 2 {
+return fmt.Errorf("usage: replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]")
+}
+sessionID := args[1]
+opts := ReplayOptions{
+Headless:   true,
+Screenshot: fmt.Sprintf("replay-%s.png", sessionID),
+}
+for i := 2; i < len(args); i++ {
+a := args[i]
+switch a {
+case "--headed":
+opts.Headless = false
+case "--headless":
+opts.Headless = true
+case "--screenshot":
+if i+1 < len(args) {
+opts.Screenshot = args[i+1]
+i++
+}
+case "--no-screenshot":
+opts.Screenshot = ""
+case "--proxy":
+if i+1 < len(args) {
+opts.ProxyURL = args[i+1]
+i++
+}
+default:
+if strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://") {
+opts.TargetURL = a
+}
+}
+}
+return t.p.ReplaySession(sessionID, opts)
+}
