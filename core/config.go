@@ -79,6 +79,7 @@ type GeneralConfig struct {
 	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
 	Wildcards    bool   `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
+	Domains      map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
 	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
@@ -919,4 +920,29 @@ return c.general.Wildcards
 
 func (c *Config) SetWildcards(enabled bool) {
 c.general.Wildcards = enabled
+}
+
+func (c *Config) GetDomainConfig(domain string) (*DomainConfig, bool) {
+dc, ok := c.general.Domains[domain]
+return dc, ok
+}
+
+func (c *Config) SetDomainConfig(domain string, dc *DomainConfig) {
+if c.general.Domains == nil {
+c.general.Domains = make(map[string]*DomainConfig)
+}
+c.general.Domains[domain] = dc
+}
+
+func (c *Config) DeleteDomainConfig(domain string) {
+if c.general.Domains != nil {
+delete(c.general.Domains, domain)
+}
+}
+
+func (c *Config) GetDomains() map[string]*DomainConfig {
+if c.general.Domains == nil {
+return map[string]*DomainConfig{}
+}
+return c.general.Domains
 }

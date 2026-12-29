@@ -1799,3 +1799,80 @@ func (t *Terminal) filterInput(r rune) (rune, bool) {
 	}
 	return r, true
 }
+
+// handleDomains implements `domains` subcommands.
+func (t *Terminal) handleDomains(args []string) error {
+if len(args) < 2 {
+return fmt.Errorf("domains: expected subcommand (config/list/view/remove/issue)")
+}
+switch args[1] {
+case "config":
+if len(args) < 5 {
+return fmt.Errorf("usage: domains config <domain> <provider> <key=value ...>")
+}
+domain := args[2]
+provider := args[3]
+creds := map[string]string{}
+for _, kv := range args[4:] {
+parts := strings.SplitN(kv, "=", 2)
+if len(parts) != 2 {
+return fmt.Errorf("domains config: invalid key=value pair %q", kv)
+}
+creds[parts[0]] = parts[1]
+}
+t.cfg.SetDomainConfig(domain, &DomainConfig{Provider: provider, Credentials: creds})
+log.Info("domains: configured %s with provider %s", domain, provider)
+return nil
+case "list":
+domains := t.cfg.GetDomains()
+if len(domains) == 0 {
+log.Info("domains: none configured")
+return nil
+}
+for d, dc := range domains {
+log.Info("domains: %s (provider=%s)", d, dc.Provider)
+}
+return nil
+case "view":
+if len(args) < 3 {
+return fmt.Errorf("usage: domains view <domain>")
+}
+dc, ok := t.cfg.GetDomainConfig(args[2])
+if !ok {
+return fmt.Errorf("domains: %q not configured", args[2])
+}
+log.Info("domains: %s — provider=%s", args[2], dc.Provider)
+for k, v := range dc.Credentials {
+masked := "***"
+if len(v) > 4 {
+masked = v[:2] + "***" + v[len(v)-2:]
+}
+log.Info("  %s = %s", k, masked)
+}
+return nil
+case "remove":
+if len(args) < 3 {
+return fmt.Errorf("usage: domains remove <domain>")
+}
+t.cfg.DeleteDomainConfig(args[2])
+log.Info("domains: removed %s", args[2])
+return nil
+case "issue":
+if len(args) < 3 {
+return fmt.Errorf("usage: domains issue <domain>")
+}
+domain := args[2]
+dc, ok := t.cfg.GetDomainConfig(domain)
+if !ok {
+return fmt.Errorf("domains: %q not configured — run 'domains config' first", domain)
+}
+log.Info("domains: issuing wildcard cert for %s via %s...", domain, dc.Provider)
+if err := IssueWildcardCert(domain, dc); err != nil {
+return fmt.Errorf("domains issue: %w", err)
+}
+log.Info("domains: wildcard cert issued — enable with 'config wildcards on'")
+return nil
+default:
+return fmt.Errorf("domains: unknown subcommand %q", args[1])
+}
+}

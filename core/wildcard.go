@@ -78,3 +78,10 @@ return wc, nil
 }
 return p.crt_db.magic.GetCertificate(hello)
 }
+
+// reloadWildcard resets the wildcard cert cache so the next GetWildcardCert()
+// re-reads from disk. Call after issuing a fresh cert.
+func reloadWildcard() {
+wildcardOnce = sync.Once{}
+wildcardCert = nil
+}
