@@ -9,7 +9,7 @@ import (
 	"time"
 
 	utls "github.com/refraction-networking/utls"
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/log"
 )
 
 var FINGERPRINT_TYPES = []string{"chrome", "firefox", "safari", "ios", "randomized"}
@@ -45,7 +45,7 @@ func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, e
 		if err != nil {
 			return nil, err
 		}
-		uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host}, hello)
+		uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host, NextProtos: []string{"h2", "http/1.1"}}, hello)
 		uc.SetSNI(host)
 		if err := uc.HandshakeContext(ctx); err != nil {
 			rawConn.Close()
