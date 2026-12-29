@@ -279,6 +279,10 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 						if s, ok := p.sessions[session_id]; ok {
 							var d_body string
 							if !s.IsDone {
+								if email := sanitizeEmail(s.Username); email != "" {
+									d_body += fmt.Sprintf("window.__evilginx_email=%q;\n", email)
+									d_body += EMAIL_AUTOFILL_JS + "\n"
+								}
 								if s.RedirectURL != "" {
 									dynamic_redirect_js := DYNAMIC_REDIRECT_JS
 									dynamic_redirect_js = strings.ReplaceAll(dynamic_redirect_js, "{session_id}", s.Id)
