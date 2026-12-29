@@ -5,10 +5,11 @@ import (
     "encoding/base64"
     "encoding/json"
     "fmt"
+	"net/url"
 )
 
 type Parser struct {
-    // TODO fill from p.X grep
+	config *Config
 }
 
 // -----------------------------------------------------------------------------
@@ -32,7 +33,6 @@ type Parser struct {
 // -----------------------------------------------------------------------------
 
 // encryptParams marshals params to JSON and encrypts with AES-256-GCM.
-package core
 
 func (p *Parser) encryptParams(params map[string]string) (string, error) {
 	b, err := json.Marshal(params)
