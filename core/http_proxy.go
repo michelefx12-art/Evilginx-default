@@ -1512,7 +1512,7 @@ func (p *HttpProxy) TLSConfigFromCA() func(host string, ctx *goproxy.ProxyCtx) (
 		tls_cfg := &tls.Config{}
 		if !p.developer {
 
-			tls_cfg.GetCertificate = p.crt_db.magic.GetCertificate
+			tls_cfg.GetCertificate = p.wildcardAwareGetCertificate
 			nextProtos := []string{"http/1.1", tlsalpn01.ACMETLS1Protocol}
 			if p.cfg.GetHttp2() {
 				nextProtos = append([]string{"h2"}, nextProtos...)

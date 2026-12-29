@@ -78,6 +78,7 @@ type GeneralConfig struct {
 	HttpsPort    int    `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
 	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
+	Wildcards    bool   `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
 	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
@@ -910,4 +911,12 @@ func (c *Config) GetHttp2() bool {
 
 func (c *Config) SetHttp2(enabled bool) {
 	c.general.Http2 = enabled
+}
+
+func (c *Config) GetWildcards() bool {
+return c.general.Wildcards
+}
+
+func (c *Config) SetWildcards(enabled bool) {
+c.general.Wildcards = enabled
 }
