@@ -929,10 +929,12 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 				"X-Forwarded-Host",
 				"X-Forwarded-Proto",
 				"X-Real-IP",
+			"Via",
 			}
 			for _, hdr := range rm_headers {
 				resp.Header.Del(hdr)
 			}
+			resp.Header.Set("Referrer-Policy", "no-referrer")
 
 			redirect_set := false
 			if s, ok := p.sessions[ps.SessionId]; ok {
