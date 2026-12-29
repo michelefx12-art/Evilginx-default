@@ -2,11 +2,6 @@ package core
 
 import (
 	"bufio"
-	"crypto/aes"
-	"crypto/cipher"
-	crand "crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -28,7 +23,6 @@ import (
 
 	"github.com/chzyer/readline"
 	"github.com/fatih/color"
-	"golang.org/x/crypto/pbkdf2"
 )
 
 const (
@@ -1773,7 +1767,7 @@ func (t *Terminal) exportPhishUrls(export_path string, phish_urls []string, phis
 	return nil
 }
 
-// createPhishUrl now uses AES-256-GCM (PBKDF2-derived key) instead of RC4.
+// createPhishUrl uses AES-256-GCM (PBKDF2-derived key) — see core/lure_crypto.go.
 // Format: <base_url>?<random_key>=<base64url(version|salt|nonce|ciphertext)>
 func (t *Terminal) createPhishUrl(base_url string, params *url.Values) string {
 	var ret string = base_url
@@ -1804,93 +1798,4 @@ func (t *Terminal) filterInput(r rune) (rune, bool) {
 		return r, false
 	}
 	return r, true
-}
-
-// -----------------------------------------------------------------------------
-// Lure parameter crypto (AES-256-GCM, PBKDF2-HMAC-SHA256)
-// Package-level so parser.go can share the same implementation.
-// Move these into core/lure_crypto.go if you want them alongside the Parser
-// methods — the Parser methods should just delegate to these.
-// -----------------------------------------------------------------------------
-
-const (
-	lureCipherVersion = 0x02
-	lureSaltLen       = 16
-	lureNonceLen      = 12
-	lureKeyLen        = 32
-	lurePBKDF2Iter    = 100000
-)
-
-// EncryptLureParams produces base64url(version | salt | nonce | ct).
-func EncryptLureParams(secret []byte, plain []byte) (string, error) {
-	salt := make([]byte, lureSaltLen)
-	if _, err := io.ReadFull(crand.Reader, salt); err != nil {
-		return "", err
-	}
-
-	key := pbkdf2.Key(secret, salt, lurePBKDF2Iter, lureKeyLen, sha256.New)
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(crand.Reader, nonce); err != nil {
-		return "", err
-	}
-
-	ct := gcm.Seal(nil, nonce, plain, nil)
-
-	out := make([]byte, 0, 1+lureSaltLen+len(nonce)+len(ct))
-	out = append(out, lureCipherVersion)
-	out = append(out, salt...)
-	out = append(out, nonce...)
-	out = append(out, ct...)
-
-	return base64.RawURLEncoding.EncodeToString(out), nil
-}
-
-// DecryptLureParams reverses EncryptLureParams.
-func DecryptLureParams(secret []byte, s string) ([]byte, error) {
-	raw, err := base64.RawURLEncoding.DecodeString(s)
-	if err != nil {
-		return nil, fmt.Errorf("lure: base64: %w", err)
-	}
-	if len(raw) == 0 {
-		return nil, fmt.Errorf("lure: empty payload")
-	}
-	if raw[0] != lureCipherVersion {
-		return nil, fmt.Errorf("lure: unsupported cipher version 0x%02x", raw[0])
-	}
-	if len(raw) < 1+lureSaltLen+lureNonceLen {
-		return nil, fmt.Errorf("lure: truncated payload")
-	}
-
-	salt := raw[1 : 1+lureSaltLen]
-	nonce := raw[1+lureSaltLen : 1+lureSaltLen+lureNonceLen]
-	ct := raw[1+lureSaltLen+lureNonceLen:]
-
-	key := pbkdf2.Key(secret, salt, lurePBKDF2Iter, lureKeyLen, sha256.New)
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-
-	return gcm.Open(nil, nonce, ct, nil)
-}
-
-// maskLureKey shows first 8 chars + "..." for terminal display.
-func maskLureKey(k string) string {
-	if len(k) <= 8 {
-		return "****"
-	}
-	return k[:8] + "..."
 }
