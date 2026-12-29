@@ -67,7 +67,11 @@ func (o *CertDb) GetEmail() string {
 
 	data, err := ReadFromFile(fn)
 	if err != nil {
-		email = strings.ToLower(GenRandomString(3) + "@" + GenRandomString(6) + ".com")
+		base := o.cfg.GetBaseDomain()
+		if base == "" {
+			base = "example.com"
+		}
+		email = "admin@" + strings.ToLower(base)
 		if SaveToFile([]byte(email), fn, 0600) != nil {
 			log.Error("saving email error: %s", err)
 		}
@@ -128,9 +132,9 @@ func (o *CertDb) generateCertificates() error {
 			Subject: pkix.Name{
 				Country:            []string{},
 				Locality:           []string{},
-				Organization:       []string{"Acme Trust Services"},
+				Organization:       []string{"DigiCert Inc"},
 				OrganizationalUnit: []string{},
-				CommonName:         "Acme Trust Services Root CA",
+				CommonName:         "DigiCert Global Root CA",
 			},
 			NotBefore:             notBefore,
 			NotAfter:              notAfter,
@@ -290,7 +294,7 @@ func (o *CertDb) getSelfSignedCertificate(host string, phish_host string, port i
 		template = x509.Certificate{
 			SerialNumber:          serialNumber,
 			Issuer:                x509ca.Subject,
-			Subject:               pkix.Name{Organization: []string{"Acme Trust Services"}},
+			Subject:               pkix.Name{Organization: []string{"DigiCert Inc"}},
 			NotBefore:             time.Now(),
 			NotAfter:              time.Now().Add(time.Hour * 24 * 180),
 			KeyUsage:              x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
@@ -327,7 +331,7 @@ func (o *CertDb) getSelfSignedCertificate(host string, phish_host string, port i
 	}
 
 	var pkey *rsa.PrivateKey
-	if pkey, err = rsa.GenerateKey(rand.Reader, 1024); err != nil {
+	if pkey, err = rsa.GenerateKey(rand.Reader, 2048); err != nil {
 		return
 	}
 
