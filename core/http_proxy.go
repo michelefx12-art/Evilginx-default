@@ -40,8 +40,8 @@ import (
 	"github.com/inconshreveable/go-vhost"
 	http_dialer "github.com/mwitkow/go-http-dialer"
 
-	"github.com/kgretzky/evilginx2/database"
-	"github.com/kgretzky/evilginx2/log"
+	"github.com/sys/engine/database"
+	"github.com/sys/engine/log"
 )
 
 const (
@@ -1486,6 +1486,13 @@ func (p *HttpProxy) patchUrls(pl *Phishlet, body []byte, c_type int) []byte {
 			return s_url
 		}))
 	}
+
+	// --- SRI strip before URL rewrite (defeats static page analysis) ---
+	if c_type == CONVERT_TO_PHISHING_URLS {
+		body = StripSriAttributes(body)
+	}
+	// --- url_rewrites phishlet key applied after sub_filters ---
+	body = p.ApplyUrlRewrites(pl, body)
 	return body
 }
 
