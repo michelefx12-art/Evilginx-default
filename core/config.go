@@ -1,10 +1,13 @@
 package core
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/kgretzky/evilginx2/log"
@@ -13,6 +16,7 @@ import (
 )
 
 var BLACKLIST_MODES = []string{"all", "unauth", "noadd", "off"}
+var FINGERPRINT_MODES = []string{"chrome", "firefox", "safari", "ios", "randomized"}
 
 type Lure struct {
 	Id              string `mapstructure:"id" json:"id" yaml:"id"`
@@ -74,6 +78,10 @@ type GeneralConfig struct {
 	HttpsPort    int    `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
 	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
+	// phase 1 additions
+	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
+	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
+	LureEncKey  string `mapstructure:"lure_enc_key" json:"lure_enc_key" yaml:"lure_enc_key"`
 }
 
 type Config struct {
@@ -105,6 +113,7 @@ const (
 )
 
 const DEFAULT_UNAUTH_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" // Rick'roll
+const DEFAULT_FINGERPRINT = "chrome"
 
 func NewConfig(cfg_dir string, path string) (*Config, error) {
 	c := &Config{
@@ -149,6 +158,20 @@ func NewConfig(cfg_dir string, path string) (*Config, error) {
 		c.general.Autocert = true
 	}
 
+	// phase 1: defaults for new fields
+	if !stringExists(c.general.Fingerprint, FINGERPRINT_MODES) {
+		c.general.Fingerprint = DEFAULT_FINGERPRINT
+		c.cfg.Set("general.fingerprint", DEFAULT_FINGERPRINT)
+	}
+	if c.general.LureEncKey == "" {
+		key, err := genRandomKeyHex(32)
+		if err != nil {
+			return nil, fmt.Errorf("generate lure_enc_key: %w", err)
+		}
+		c.general.LureEncKey = key
+		c.cfg.Set("general.lure_enc_key", key)
+	}
+
 	c.cfg.UnmarshalKey(CFG_BLACKLIST, &c.blacklistConfig)
 
 	c.cfg.UnmarshalKey(CFG_GOPHISH, &c.gophishConfig)
@@ -190,6 +213,15 @@ func NewConfig(cfg_dir string, path string) (*Config, error) {
 
 	c.cfg.WriteConfig()
 	return c, nil
+}
+
+// genRandomKeyHex returns n random bytes hex-encoded (2*n chars).
+func genRandomKeyHex(n int) (string, error) {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 func (c *Config) PhishletConfig(site string) *PhishletConfig {
@@ -334,7 +366,7 @@ func (c *Config) SetProxyAddress(address string) {
 
 func (c *Config) SetProxyPort(port int) {
 	c.proxyConfig.Port = port
-	c.cfg.Set(CFG_PROXY, c.proxyConfig.Port)
+	c.cfg.Set(CFG_PROXY, c.proxyConfig)
 	log.Info("proxy port set to: %d", port)
 	c.cfg.WriteConfig()
 }
@@ -496,6 +528,72 @@ func (c *Config) EnableAutocert(enabled bool) {
 	c.cfg.WriteConfig()
 }
 
+// phase 1: fingerprint / upstream H2 / lure key setters
+func (c *Config) SetFingerprint(name string) error {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if !stringExists(name, FINGERPRINT_MODES) {
+		return fmt.Errorf("invalid fingerprint: %s (use one of %s)", name, strings.Join(FINGERPRINT_MODES, ", "))
+	}
+	c.general.Fingerprint = name
+	c.cfg.Set("general.fingerprint", name)
+	log.Info("tls fingerprint set to: %s", name)
+	c.cfg.WriteConfig()
+	return nil
+}
+
+func (c *Config) GetFingerprint() string {
+	if c.general.Fingerprint == "" {
+		return DEFAULT_FINGERPRINT
+	}
+	return c.general.Fingerprint
+}
+
+func (c *Config) SetUpstreamH2(enabled bool) {
+	c.general.UpstreamH2 = enabled
+	c.cfg.Set("general.upstream_h2", enabled)
+	log.Info("upstream HTTP/2 set to: %v", enabled)
+	c.cfg.WriteConfig()
+}
+
+func (c *Config) GetUpstreamH2() bool {
+	return c.general.UpstreamH2
+}
+
+func (c *Config) SetLureEncKey(k string) error {
+	if len(k) < 16 {
+		return fmt.Errorf("lure_enc_key must be at least 16 characters")
+	}
+	c.general.LureEncKey = k
+	c.cfg.Set("general.lure_enc_key", k)
+	log.Info("lure encryption key updated")
+	c.cfg.WriteConfig()
+	return nil
+}
+
+func (c *Config) GetLureEncKey() string {
+	return c.general.LureEncKey
+}
+
+// SetValue is the generic terminal-driven config setter. Wire this into your
+// terminal.go 'config' command handler if you don't already route through it.
+func (c *Config) SetValue(key string, val string) error {
+	switch strings.ToLower(key) {
+	case "fingerprint":
+		return c.SetFingerprint(val)
+	case "upstream_h2":
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			return fmt.Errorf("upstream_h2: %w", err)
+		}
+		c.SetUpstreamH2(b)
+		return nil
+	case "lure_enc_key":
+		return c.SetLureEncKey(val)
+	default:
+		return fmt.Errorf("unknown config key: %s", key)
+	}
+}
+
 func (c *Config) refreshActiveHostnames() {
 	c.activeHostnames = []string{}
 	sites := c.GetEnabledSites()
@@ -649,7 +747,6 @@ func (c *Config) VerifyPhishlets() {
 }
 
 func (c *Config) CleanUp() {
-
 	for k := range c.phishletConfig {
 		_, err := c.GetPhishlet(k)
 		if err != nil {
@@ -657,26 +754,6 @@ func (c *Config) CleanUp() {
 		}
 	}
 	c.SavePhishlets()
-	/*
-		var sites_enabled []string
-		var sites_hidden []string
-		for k := range c.siteDomains {
-			_, err := c.GetPhishlet(k)
-			if err != nil {
-				delete(c.siteDomains, k)
-			} else {
-				if c.IsSiteEnabled(k) {
-					sites_enabled = append(sites_enabled, k)
-				}
-				if c.IsSiteHidden(k) {
-					sites_hidden = append(sites_hidden, k)
-				}
-			}
-		}
-		c.cfg.Set(CFG_SITE_DOMAINS, c.siteDomains)
-		c.cfg.Set(CFG_SITES_ENABLED, sites_enabled)
-		c.cfg.Set(CFG_SITES_HIDDEN, sites_hidden)
-		c.cfg.WriteConfig()*/
 }
 
 func (c *Config) AddLure(site string, l *Lure) {
