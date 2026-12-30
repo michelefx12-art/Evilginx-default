@@ -250,6 +250,11 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 					p.botguard.logBlock(reason, remote_addr, req.Host)
 					return p.blockRequestSpoof(req)
 				}
+				if ps != nil && ps.SessionId != "" {
+					if s, ok := p.sessions[ps.SessionId]; ok && s.ExtBlocked {
+						return p.blockRequest(req)
+					}
+				}
 				if p.cfg.GetGeoIPDir() != "" {
 					if gi, blocked := p.geoBlocked(remote_addr); blocked {
 						log.Warning("geoip: blocked %s (%s, %s, vpn=%v)", remote_addr, gi.CountryCode, gi.ASNOrg, gi.IsVPN)
