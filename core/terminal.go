@@ -192,6 +192,7 @@ func (t *Terminal) DoWork() {
 }
 
 func (t *Terminal) handleConfig(args []string) error {
+	defer func() { _ = t.cfg.cfg.WriteConfig() }()
 	pn := len(args)
 	if pn == 0 {
 		autocertOnOff := "off"
@@ -2031,6 +2032,7 @@ func (t *Terminal) filterInput(r rune) (rune, bool) {
 
 // handleDomains implements `domains` subcommands.
 func (t *Terminal) handleDomains(args []string) error {
+	defer func() { _ = t.cfg.cfg.WriteConfig() }()
 	if len(args) < 2 {
 		return fmt.Errorf("domains: expected subcommand (config/list/view/remove/issue)")
 	}
