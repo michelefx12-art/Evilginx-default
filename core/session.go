@@ -38,6 +38,7 @@ type Session struct {
 	RelayTarget     string
 	CookiesComplete bool
 	MissingTokens   []string
+	Tokens          map[string]string
 }
 
 func NewSession(name string) (*Session, error) {
@@ -64,6 +65,7 @@ func NewSession(name string) (*Session, error) {
 		UserAgent:      "",
 	}
 	s.CookieTokens = make(map[string]map[string]*database.CookieToken)
+	s.Tokens = make(map[string]string)
 
 	return s, nil
 }
