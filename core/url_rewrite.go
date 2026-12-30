@@ -11,6 +11,9 @@ var reUrl = regexp.MustCompile(`https?://[^\s"'<>)]+`)
 // is a phished host, apply the phishlet's path remap table. When s != nil,
 // mint a random /r/<token> per URL instead of the static rw.To string.
 func (p *HttpProxy) ApplyUrlRewrites(pl *Phishlet, body []byte, s *Session) []byte {
+	if !p.cfg.GetUrlRewrite() {
+		return body
+	}
 	if len(pl.UrlRewrites) == 0 {
 		return body
 	}

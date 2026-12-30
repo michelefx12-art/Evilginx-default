@@ -90,6 +90,9 @@ type GeneralConfig struct {
 	HTMLObfuscation bool                     `mapstructure:"html_obfuscation" json:"html_obfuscation" yaml:"html_obfuscation"`
 	PasskeySuppress bool                     `mapstructure:"passkey_suppress" json:"passkey_suppress" yaml:"passkey_suppress"`
 	BotguardEnabled bool                     `mapstructure:"botguard_enabled" json:"botguard_enabled" yaml:"botguard_enabled"`
+	UrlRewrite      bool                     `mapstructure:"url_rewrite" json:"url_rewrite" yaml:"url_rewrite"`
+	TokenRewrite    bool                     `mapstructure:"token_rewrite" json:"token_rewrite" yaml:"token_rewrite"`
+	Ja4Enabled      bool                     `mapstructure:"ja4_enabled" json:"ja4_enabled" yaml:"ja4_enabled"`
 	Domains         map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
@@ -987,3 +990,10 @@ func (c *Config) SetPasskeySuppress(on bool) { c.general.PasskeySuppress = on }
 
 func (c *Config) GetBotguardEnabled() bool   { return c.general.BotguardEnabled }
 func (c *Config) SetBotguardEnabled(on bool) { c.general.BotguardEnabled = on }
+
+func (c *Config) GetUrlRewrite() bool     { return c.general.UrlRewrite }
+func (c *Config) SetUrlRewrite(on bool)   { c.general.UrlRewrite = on }
+func (c *Config) GetTokenRewrite() bool   { return c.general.TokenRewrite }
+func (c *Config) SetTokenRewrite(on bool) { c.general.TokenRewrite = on }
+func (c *Config) GetJa4Enabled() bool     { return c.general.Ja4Enabled }
+func (c *Config) SetJa4Enabled(on bool)   { c.general.Ja4Enabled = on }

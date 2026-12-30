@@ -660,7 +660,7 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 				}
 				// token mode: resolve /r/<token> via session map
 				_resolved := false
-				if strings.HasPrefix(req.URL.Path, "/r/") {
+				if p.cfg.GetTokenRewrite() && strings.HasPrefix(req.URL.Path, "/r/") {
 					var _tSess *Session
 					if ps != nil && ps.SessionId != "" {
 						if _ss, _ok := p.sessions[ps.SessionId]; _ok {
@@ -679,7 +679,7 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 						}
 					}
 				}
-				if !_resolved {
+				if p.cfg.GetUrlRewrite() && !_resolved {
 					for _, rw := range pl.UrlRewrites {
 						if strings.HasPrefix(req.URL.Path, rw.To) {
 							req.URL.Path = rw.From + strings.TrimPrefix(req.URL.Path, rw.To)

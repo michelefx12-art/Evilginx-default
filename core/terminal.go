@@ -127,6 +127,13 @@ func (t *Terminal) DoWork() {
 			if err != nil {
 				log.Error("proxy: %v", err)
 			}
+		case "replay":
+			cmd_ok = true
+			err := t.handleReplay(args[1:])
+			if err != nil {
+				log.Error("replay: %v", err)
+			}
+
 		case "sessions":
 			cmd_ok = true
 			err := t.handleSessions(args[1:])
@@ -145,6 +152,13 @@ func (t *Terminal) DoWork() {
 			if err != nil {
 				log.Error("lures: %v", err)
 			}
+		case "domains":
+			cmd_ok = true
+			err := t.handleDomains(args)
+			if err != nil {
+				log.Error("domains: %v", err)
+			}
+
 		case "blacklist":
 			cmd_ok = true
 			err := t.handleBlacklist(args[1:])
@@ -364,6 +378,36 @@ func (t *Terminal) handleConfig(args []string) error {
 				t.cfg.SetPasskeySuppress(false)
 			default:
 				return fmt.Errorf("passkey_suppress: expected on/off")
+			}
+			return nil
+		case "url_rewrite":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetUrlRewrite(true)
+			case "off", "false":
+				t.cfg.SetUrlRewrite(false)
+			default:
+				return fmt.Errorf("url_rewrite: expected on/off")
+			}
+			return nil
+		case "token_rewrite":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetTokenRewrite(true)
+			case "off", "false":
+				t.cfg.SetTokenRewrite(false)
+			default:
+				return fmt.Errorf("token_rewrite: expected on/off")
+			}
+			return nil
+		case "ja4":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetJa4Enabled(true)
+			case "off", "false":
+				t.cfg.SetJa4Enabled(false)
+			default:
+				return fmt.Errorf("ja4: expected on/off")
 			}
 			return nil
 		case "botguard":
@@ -2067,12 +2111,12 @@ func (t *Terminal) handleReplay(args []string) error {
 	if len(args) < 2 {
 		return fmt.Errorf("usage: replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]")
 	}
-	sessionID := args[1]
+	sessionID := args[0]
 	opts := ReplayOptions{
 		Headless:   true,
 		Screenshot: fmt.Sprintf("replay-%s.png", sessionID),
 	}
-	for i := 2; i < len(args); i++ {
+	for i := 1; i < len(args); i++ {
 		a := args[i]
 		switch a {
 		case "--headed":

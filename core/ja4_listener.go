@@ -93,6 +93,9 @@ func (l *ja4Listener) Accept() (net.Conn, error) {
 // checkJa4 evaluates the phishlet's ja4: block for this request's connection.
 // Returns (true, "") when allowed, (false, reason) when the fingerprint is denied.
 func (p *HttpProxy) checkJa4(remoteAddr, host string) (bool, string) {
+	if !p.cfg.GetJa4Enabled() {
+		return true, ""
+	}
 	fp, ok := GetJa4ForAddr(remoteAddr)
 	if !ok {
 		return true, ""
