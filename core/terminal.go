@@ -205,6 +205,9 @@ func (t *Terminal) handleConfig(args []string) error {
 			"unauth_url", "autocert",
 			"fingerprint", "upstream_h2", "lure_enc_key", "botguard",
 			"gophish admin_url", "gophish api_key", "gophish insecure",
+			"geoip", "block_countries", "block_vpn",
+			"ext_probe", "ext_block", "relay", "spoof",
+			"obfuscation js", "obfuscation html", "passkey_suppress",
 		}
 		vals := []string{
 			t.cfg.general.Domain,
@@ -220,6 +223,16 @@ func (t *Terminal) handleConfig(args []string) error {
 			t.cfg.GetGoPhishAdminUrl(),
 			t.cfg.GetGoPhishApiKey(),
 			gophishInsecure,
+			t.cfg.GetGeoIPDir(),
+			strings.Join(t.cfg.GetBlockCountries(), ","),
+			boolOnOff(t.cfg.GetBlockVPN()),
+			boolOnOff(t.cfg.GetExtProbe()),
+			boolOnOff(t.cfg.GetExtBlock()),
+			boolOnOff(t.cfg.GetRelay()),
+			boolOnOff(t.cfg.GetSpoof()),
+			t.cfg.GetJSObfuscation(),
+			boolOnOff(t.cfg.GetHTMLObfuscation()),
+			boolOnOff(t.cfg.GetPasskeySuppress()),
 		}
 		log.Printf("\n%s\n", AsRows(keys, vals))
 		return nil

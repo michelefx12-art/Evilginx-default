@@ -170,3 +170,10 @@ func GetDurationString(t_now time.Time, t_expire time.Time) (ret string) {
 	}
 	return
 }
+
+func boolOnOff(b bool) string {
+	if b {
+		return "on"
+	}
+	return "off"
+}
