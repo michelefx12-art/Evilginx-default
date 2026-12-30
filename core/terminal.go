@@ -195,10 +195,15 @@ func (t *Terminal) handleConfig(args []string) error {
 			upstreamH2 = "on"
 		}
 
+		bgOnOff := "off"
+		if t.cfg.GetBotguardEnabled() {
+			bgOnOff = "on"
+		}
+
 		keys := []string{
 			"domain", "external_ipv4", "bind_ipv4", "https_port", "dns_port",
 			"unauth_url", "autocert",
-			"fingerprint", "upstream_h2", "lure_enc_key",
+			"fingerprint", "upstream_h2", "lure_enc_key", "botguard",
 			"gophish admin_url", "gophish api_key", "gophish insecure",
 		}
 		vals := []string{
@@ -211,7 +216,7 @@ func (t *Terminal) handleConfig(args []string) error {
 			autocertOnOff,
 			t.cfg.GetFingerprint(),
 			upstreamH2,
-			maskLureKey(t.cfg.GetLureEncKey()),
+			maskLureKey(t.cfg.GetLureEncKey()), bgOnOff,
 			t.cfg.GetGoPhishAdminUrl(),
 			t.cfg.GetGoPhishApiKey(),
 			gophishInsecure,
