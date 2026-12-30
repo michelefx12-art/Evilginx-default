@@ -135,13 +135,13 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 	}
 
 	p.Server = &http.Server{
-		Addr:         fmt.Sprintf("%s:%d", hostname, port),
-		Handler:      http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-if p.serveRelayHTTP(w, r) {
-return
-}
-(p.Proxy).ServeHTTP(w, r)
-}),
+		Addr: fmt.Sprintf("%s:%d", hostname, port),
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if p.serveRelayHTTP(w, r) {
+				return
+			}
+			(p.Proxy).ServeHTTP(w, r)
+		}),
 		ReadTimeout:  httpReadTimeout,
 		WriteTimeout: httpWriteTimeout,
 	}
@@ -246,12 +246,12 @@ return
 					p.botguard.logBlock(reason, remote_addr, req.Host)
 					return p.blockRequest(req)
 				}
-			if p.cfg.GetGeoIPDir() != "" {
-				if gi, blocked := p.geoBlocked(remote_addr); blocked {
-					log.Warning("geoip: blocked %s (%s, %s, vpn=%v)", remote_addr, gi.CountryCode, gi.ASNOrg, gi.IsVPN)
-					return p.blockRequest(req)
+				if p.cfg.GetGeoIPDir() != "" {
+					if gi, blocked := p.geoBlocked(remote_addr); blocked {
+						log.Warning("geoip: blocked %s (%s, %s, vpn=%v)", remote_addr, gi.CountryCode, gi.ASNOrg, gi.IsVPN)
+						return p.blockRequest(req)
+					}
 				}
-			}
 			}
 
 			redir_re := regexp.MustCompile("^\\/s\\/([^\\/]*)")
@@ -267,11 +267,11 @@ return
 					session_id := ra[1]
 					js_id := ra[2]
 					if strings.HasSuffix(js_id, ".js") {
-			if ps != nil && ps.SessionId != "" {
-				if s, ok := p.sessions[ps.SessionId]; ok && s.ExtBlocked {
-					return p.blockRequest(req)
-				}
-			}
+						if ps != nil && ps.SessionId != "" {
+							if s, ok := p.sessions[ps.SessionId]; ok && s.ExtBlocked {
+								return p.blockRequest(req)
+							}
+						}
 						js_id = js_id[:len(js_id)-3]
 						if s, ok := p.sessions[session_id]; ok {
 							var d_body string
@@ -453,12 +453,12 @@ return
 									}
 
 									session.RemoteAddr = remote_addr
-				if gi, ok := p.geoLookup(remote_addr); ok {
-					session.Country = gi.CountryCode
-					session.City = gi.City
-					session.ASNOrg = gi.ASNOrg
-					session.IsVPN = gi.IsVPN
-				}
+									if gi, ok := p.geoLookup(remote_addr); ok {
+										session.Country = gi.CountryCode
+										session.City = gi.City
+										session.ASNOrg = gi.ASNOrg
+										session.IsVPN = gi.IsVPN
+									}
 									session.UserAgent = req.Header.Get("User-Agent")
 									session.RedirectURL = pl.RedirectUrl
 									if l.RedirectUrl != "" {
@@ -641,6 +641,12 @@ return
 				if r_host, ok := p.replaceHostWithOriginal(req.Host); ok {
 					req.Host = r_host
 				}
+				for _, rw := range pl.UrlRewrites {
+					if strings.HasPrefix(req.URL.Path, rw.To) {
+						req.URL.Path = rw.From + strings.TrimPrefix(req.URL.Path, rw.To)
+						break
+					}
+				}
 
 				origin := req.Header.Get("Origin")
 				if origin != "" {
@@ -653,8 +659,8 @@ return
 				}
 
 				if req.Header.Get("Cache-Control") == "" && strings.Contains(req.URL.Path, "/login") {
-		req.Header.Set("Cache-Control", "no-cache")
-	}
+					req.Header.Set("Cache-Control", "no-cache")
+				}
 
 				sec_fetch_dest := req.Header.Get("Sec-Fetch-Dest")
 				if sec_fetch_dest != "" {
@@ -913,7 +919,7 @@ return
 			req.Header.Del("X-Forwarded-Host")
 			req.Header.Del("X-Forwarded-Proto")
 			req.Header.Del("X-Real-IP")
-	req.Header.Del("Via")
+			req.Header.Del("Via")
 			req.Header.Del(decodeHeaderName([]byte{0x02, 0x77, 0x1f, 0x2c, 0x33, 0x36, 0x3d, 0x33, 0x34, 0x22}))
 			return req, nil
 		})
@@ -960,7 +966,7 @@ return
 				"X-Forwarded-Host",
 				"X-Forwarded-Proto",
 				"X-Real-IP",
-			"Via",
+				"Via",
 			}
 			for _, hdr := range rm_headers {
 				resp.Header.Del(hdr)
@@ -1172,9 +1178,9 @@ return
 								if req_hostname == combineHost(ph.orig_subdomain, ph.domain) {
 									if ph.auto_filter {
 										body = p.patchUrls(pl, body, CONVERT_TO_PHISHING_URLS)
-					if p.cfg.GetExtProbe() && ps.SessionId != "" {
-						body = injectExtensionProbe(body, ps.SessionId)
-					}
+										if p.cfg.GetExtProbe() && ps.SessionId != "" {
+											body = injectExtensionProbe(body, ps.SessionId)
+										}
 									}
 								}
 							}
