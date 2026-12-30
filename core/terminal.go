@@ -430,6 +430,33 @@ func (t *Terminal) handleConfig(args []string) error {
 					return nil
 				}
 			}
+		case "obfuscation":
+			if len(args) < 3 {
+				return fmt.Errorf("usage: config obfuscation <js|html> <value>")
+			}
+			switch args[1] {
+			case "js":
+				switch strings.ToLower(args[2]) {
+				case "off", "low", "medium", "high", "ultra":
+					t.cfg.SetJSObfuscation(strings.ToLower(args[2]))
+					return nil
+				default:
+					return fmt.Errorf("obfuscation js: expected off|low|medium|high|ultra")
+				}
+			case "html":
+				switch strings.ToLower(args[2]) {
+				case "on", "true":
+					t.cfg.SetHTMLObfuscation(true)
+					return nil
+				case "off", "false":
+					t.cfg.SetHTMLObfuscation(false)
+					return nil
+				default:
+					return fmt.Errorf("obfuscation html: expected on/off")
+				}
+			default:
+				return fmt.Errorf("obfuscation: expected js|html")
+			}
 		}
 	}
 	return fmt.Errorf("invalid syntax: %s", args)
@@ -1341,6 +1368,17 @@ func (t *Terminal) createHelp() {
 	h.AddSubCommand("config", []string{"gophish", "api_key"}, "gophish api_key <key>", "set up the api key for the gophish instance to communicate with")
 	h.AddSubCommand("config", []string{"gophish", "insecure"}, "gophish insecure <true|false>", "enable or disable the verification of gophish tls certificate (set to `true` if using self-signed certificate)")
 	h.AddSubCommand("config", []string{"gophish", "test"}, "gophish test", "test the gophish configuration")
+	h.AddSubCommand("config", []string{"botguard"}, "botguard <on|off>", "enable or disable passive bot detection (UA regex, header checks, path velocity)")
+	h.AddSubCommand("config", []string{"geoip"}, "geoip <dir>", "set path to directory containing GeoLite2-Country/City/ASN mmdb databases")
+	h.AddSubCommand("config", []string{"block_countries"}, "block_countries <cc,cc,...>", "block visitor IPs from these country codes (e.g. RU,CN,KP)")
+	h.AddSubCommand("config", []string{"block_vpn"}, "block_vpn <on|off>", "block VPN, proxy, Tor and datacenter IPs (uses ASN heuristic + optional Anonymous-IP db)")
+	h.AddSubCommand("config", []string{"ext_probe"}, "ext_probe <on|off>", "inject browser-extension detection probe into proxied HTML pages")
+	h.AddSubCommand("config", []string{"ext_block"}, "ext_block <on|off>", "block sessions whose probe reports webdriver/headless/phantom/puppeteer")
+	h.AddSubCommand("config", []string{"relay"}, "relay <on|off>", "enable live relay browser mode globally (per-phishlet: relay.enabled in YAML)")
+	h.AddSubCommand("config", []string{"spoof"}, "spoof <on|off>", "serve decoy page (fetched from unauth_url) on blocked/scanner traffic instead of 403")
+	h.AddSubCommand("config", []string{"obfuscation"}, "obfuscation js <off|low|medium|high|ultra> | html <on|off>", "obfuscate JS from /s/ loader and strip HTML comments/whitespace")
+	h.AddSubCommand("config", []string{"passkey_suppress"}, "passkey_suppress <on|off>", "inject JS that removes WebAuthn API surface so target falls back to phishable method")
+	h.AddSubCommand("config", []string{"wildcards"}, "wildcards <on|off>", "serve wildcard cert from ~/.config/crt/wildcard/ for matching SNI (DN-01 hidden in CT logs)")
 
 	h.AddCommand("proxy", "general", "manage proxy configuration", "Configures proxy which will be used to proxy the connection to remote website", LAYER_TOP,
 		readline.PcItem("proxy", readline.PcItem("enable"), readline.PcItem("disable"), readline.PcItem("type"), readline.PcItem("address"), readline.PcItem("port"), readline.PcItem("username"), readline.PcItem("password")))
@@ -1419,6 +1457,28 @@ func (t *Terminal) createHelp() {
 
 	h.AddCommand("clear", "general", "clears the screen", "Clears the screen.", LAYER_TOP,
 		readline.PcItem("clear"))
+
+	h.AddCommand("domains", "general", "manage DNS providers for wildcard certs",
+		"Configures DNS provider (e.g. cloudflare) per base domain and issues wildcard certs via DNS-01.",
+		LAYER_TOP,
+		readline.PcItem("domains",
+			readline.PcItem("config"),
+			readline.PcItem("list"),
+			readline.PcItem("view"),
+			readline.PcItem("remove"),
+			readline.PcItem("issue")))
+	h.AddSubCommand("domains", nil, "", "list configured domains")
+	h.AddSubCommand("domains", []string{"config"}, "config <domain> <provider> <key=value ...>", "configure DNS provider (e.g. cloudflare api_token=xxx)")
+	h.AddSubCommand("domains", []string{"list"}, "list", "list configured domains")
+	h.AddSubCommand("domains", []string{"view"}, "view <domain>", "show provider configuration for a domain")
+	h.AddSubCommand("domains", []string{"remove"}, "remove <domain>", "remove DNS provider configuration")
+	h.AddSubCommand("domains", []string{"issue"}, "issue <domain>", "issue wildcard cert via DNS-01 and write to ~/.config/crt/wildcard/")
+
+	h.AddCommand("replay", "sessions", "replay a captured session in a headless browser",
+		"Launches Chromium with captured cookies and UA, navigates to target, reports SUCCESS/BOUNCE.",
+		LAYER_TOP,
+		readline.PcItem("replay"))
+	h.AddSubCommand("replay", nil, "<session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]", "replay a captured session; use --proxy for geo/ASN match")
 
 	t.hlp = h
 }
