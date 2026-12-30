@@ -313,6 +313,31 @@ func (t *Terminal) handleConfig(args []string) error {
 				return fmt.Errorf("relay: expected on/off")
 			}
 			return nil
+		case "obfuscation":
+			if len(args) < 3 {
+				return fmt.Errorf("usage: config obfuscation <js|html> <value>")
+			}
+			switch args[1] {
+			case "js":
+				switch strings.ToLower(args[2]) {
+				case "off", "low", "medium", "high", "ultra":
+					t.cfg.SetJSObfuscation(strings.ToLower(args[2]))
+				default:
+					return fmt.Errorf("obfuscation js: expected off|low|medium|high|ultra")
+				}
+			case "html":
+				switch strings.ToLower(args[2]) {
+				case "on", "true":
+					t.cfg.SetHTMLObfuscation(true)
+				case "off", "false":
+					t.cfg.SetHTMLObfuscation(false)
+				default:
+					return fmt.Errorf("obfuscation html: expected on/off")
+				}
+			default:
+				return fmt.Errorf("obfuscation: expected js|html")
+			}
+			return nil
 		case "spoof":
 			switch strings.ToLower(args[1]) {
 			case "on", "true":

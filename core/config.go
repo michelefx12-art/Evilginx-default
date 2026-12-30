@@ -70,23 +70,25 @@ type GoPhishConfig struct {
 }
 
 type GeneralConfig struct {
-	Domain         string                   `mapstructure:"domain" json:"domain" yaml:"domain"`
-	OldIpv4        string                   `mapstructure:"ipv4" json:"ipv4" yaml:"ipv4"`
-	ExternalIpv4   string                   `mapstructure:"external_ipv4" json:"external_ipv4" yaml:"external_ipv4"`
-	BindIpv4       string                   `mapstructure:"bind_ipv4" json:"bind_ipv4" yaml:"bind_ipv4"`
-	UnauthUrl      string                   `mapstructure:"unauth_url" json:"unauth_url" yaml:"unauth_url"`
-	HttpsPort      int                      `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
-	DnsPort        int                      `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
-	Autocert       bool                     `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
-	Wildcards      bool                     `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
-	GeoIPDir       string                   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
-	BlockCountries []string                 `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
-	BlockVPN       bool                     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
-	ExtProbe       bool                     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
-	ExtBlock       bool                     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
-	Relay          bool                     `mapstructure:"relay" json:"relay" yaml:"relay"`
-	Spoof          bool                     `mapstructure:"spoof" json:"spoof" yaml:"spoof"`
-	Domains        map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
+	Domain          string                   `mapstructure:"domain" json:"domain" yaml:"domain"`
+	OldIpv4         string                   `mapstructure:"ipv4" json:"ipv4" yaml:"ipv4"`
+	ExternalIpv4    string                   `mapstructure:"external_ipv4" json:"external_ipv4" yaml:"external_ipv4"`
+	BindIpv4        string                   `mapstructure:"bind_ipv4" json:"bind_ipv4" yaml:"bind_ipv4"`
+	UnauthUrl       string                   `mapstructure:"unauth_url" json:"unauth_url" yaml:"unauth_url"`
+	HttpsPort       int                      `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
+	DnsPort         int                      `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
+	Autocert        bool                     `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
+	Wildcards       bool                     `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
+	GeoIPDir        string                   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
+	BlockCountries  []string                 `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
+	BlockVPN        bool                     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
+	ExtProbe        bool                     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
+	ExtBlock        bool                     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
+	Relay           bool                     `mapstructure:"relay" json:"relay" yaml:"relay"`
+	Spoof           bool                     `mapstructure:"spoof" json:"spoof" yaml:"spoof"`
+	JSObfuscation   string                   `mapstructure:"js_obfuscation" json:"js_obfuscation" yaml:"js_obfuscation"`
+	HTMLObfuscation bool                     `mapstructure:"html_obfuscation" json:"html_obfuscation" yaml:"html_obfuscation"`
+	Domains         map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
 	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
@@ -967,3 +969,8 @@ func (c *Config) SetRelay(on bool)              { c.general.Relay = on }
 
 func (c *Config) GetSpoof() bool   { return c.general.Spoof }
 func (c *Config) SetSpoof(on bool) { c.general.Spoof = on }
+
+func (c *Config) GetJSObfuscation() string   { return c.general.JSObfuscation }
+func (c *Config) SetJSObfuscation(s string)  { c.general.JSObfuscation = s }
+func (c *Config) GetHTMLObfuscation() bool   { return c.general.HTMLObfuscation }
+func (c *Config) SetHTMLObfuscation(on bool) { c.general.HTMLObfuscation = on }

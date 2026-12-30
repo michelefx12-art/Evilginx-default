@@ -7,35 +7,37 @@ import (
 )
 
 type Session struct {
-	Id             string
-	Name           string
-	Username       string
-	Password       string
-	Custom         map[string]string
-	Params         map[string]string
-	BodyTokens     map[string]string
-	HttpTokens     map[string]string
-	CookieTokens   map[string]map[string]*database.CookieToken
-	RedirectURL    string
-	IsDone         bool
-	IsAuthUrl      bool
-	IsForwarded    bool
-	ProgressIndex  int
-	RedirectCount  int
-	PhishLure      *Lure
-	RedirectorName string
-	LureDirPath    string
-	DoneSignal     chan struct{}
-	RemoteAddr     string
-	UserAgent      string
-	Country        string
-	City           string
-	ASNOrg         string
-	IsVPN          bool
-	Probes         map[string]bool
-	ExtBlocked     bool
-	Relay          bool
-	RelayTarget    string
+	Id              string
+	Name            string
+	Username        string
+	Password        string
+	Custom          map[string]string
+	Params          map[string]string
+	BodyTokens      map[string]string
+	HttpTokens      map[string]string
+	CookieTokens    map[string]map[string]*database.CookieToken
+	RedirectURL     string
+	IsDone          bool
+	IsAuthUrl       bool
+	IsForwarded     bool
+	ProgressIndex   int
+	RedirectCount   int
+	PhishLure       *Lure
+	RedirectorName  string
+	LureDirPath     string
+	DoneSignal      chan struct{}
+	RemoteAddr      string
+	UserAgent       string
+	Country         string
+	City            string
+	ASNOrg          string
+	IsVPN           bool
+	Probes          map[string]bool
+	ExtBlocked      bool
+	Relay           bool
+	RelayTarget     string
+	CookiesComplete bool
+	MissingTokens   []string
 }
 
 func NewSession(name string) (*Session, error) {
