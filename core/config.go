@@ -16,7 +16,7 @@ import (
 )
 
 var BLACKLIST_MODES = []string{"all", "unauth", "noadd", "off"}
-var FINGERPRINT_MODES = []string{"chrome", "firefox", "safari", "ios", "randomized"}
+var FINGERPRINT_MODES = []string{"chrome", "firefox", "safari", "ios", "randomized", "off"}
 
 type Lure struct {
 	Id              string `mapstructure:"id" json:"id" yaml:"id"`
@@ -89,6 +89,7 @@ type GeneralConfig struct {
 	JSObfuscation   string                   `mapstructure:"js_obfuscation" json:"js_obfuscation" yaml:"js_obfuscation"`
 	HTMLObfuscation bool                     `mapstructure:"html_obfuscation" json:"html_obfuscation" yaml:"html_obfuscation"`
 	PasskeySuppress bool                     `mapstructure:"passkey_suppress" json:"passkey_suppress" yaml:"passkey_suppress"`
+	BotguardEnabled bool                     `mapstructure:"botguard_enabled" json:"botguard_enabled" yaml:"botguard_enabled"`
 	Domains         map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
@@ -169,6 +170,11 @@ func NewConfig(cfg_dir string, path string) (*Config, error) {
 	if c.cfg.Get("general.autocert") == nil {
 		c.cfg.Set("general.autocert", true)
 		c.general.Autocert = true
+	}
+
+	if c.cfg.Get("general.botguard_enabled") == nil {
+		c.cfg.Set("general.botguard_enabled", true)
+		c.general.BotguardEnabled = true
 	}
 
 	// phase 1: defaults for new fields
@@ -978,3 +984,6 @@ func (c *Config) SetHTMLObfuscation(on bool) { c.general.HTMLObfuscation = on }
 
 func (c *Config) GetPasskeySuppress() bool   { return c.general.PasskeySuppress }
 func (c *Config) SetPasskeySuppress(on bool) { c.general.PasskeySuppress = on }
+
+func (c *Config) GetBotguardEnabled() bool   { return c.general.BotguardEnabled }
+func (c *Config) SetBotguardEnabled(on bool) { c.general.BotguardEnabled = on }

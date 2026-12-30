@@ -348,6 +348,16 @@ func (t *Terminal) handleConfig(args []string) error {
 				return fmt.Errorf("passkey_suppress: expected on/off")
 			}
 			return nil
+		case "botguard":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetBotguardEnabled(true)
+			case "off", "false":
+				t.cfg.SetBotguardEnabled(false)
+			default:
+				return fmt.Errorf("botguard: expected on/off")
+			}
+			return nil
 		case "spoof":
 			switch strings.ToLower(args[1]) {
 			case "on", "true":

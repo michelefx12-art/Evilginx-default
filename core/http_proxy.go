@@ -242,9 +242,11 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 						}
 					}
 				}
-				if isBot, reason := p.botguard.Check(remote_addr, req, whitelisted); isBot {
-					p.botguard.logBlock(reason, remote_addr, req.Host)
-					return p.blockRequest(req)
+				if p.cfg.GetBotguardEnabled() {
+					if isBot, reason := p.botguard.Check(remote_addr, req, whitelisted); isBot {
+						p.botguard.logBlock(reason, remote_addr, req.Host)
+						return p.blockRequest(req)
+					}
 				}
 				if ok, reason := p.checkJa4(remote_addr, req.Host); !ok {
 					p.botguard.logBlock(reason, remote_addr, req.Host)
@@ -1033,6 +1035,17 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 			var auth_tokens map[string][]*CookieAuthToken
 			if pl != nil {
 				auth_tokens = pl.cookieAuthTokens
+			}
+			if resp.StatusCode == 429 && pl != nil {
+				go func(phishlet, host, path string) {
+					body := fmt.Sprintf(`{"phishlet":"%s","host":"%s","path":"%s"}`, phishlet, host, path)
+					req, _ := http.NewRequest("POST", "http://127.0.0.1:8443/api/internal/egx-429", strings.NewReader(body))
+					if req != nil {
+						req.Header.Set("Content-Type", "application/json")
+						client := &http.Client{Timeout: 5 * time.Second}
+						client.Do(req)
+					}
+				}(pl.Name, req_hostname, resp.Request.URL.Path)
 			}
 			is_cookie_auth := false
 			is_body_auth := false
