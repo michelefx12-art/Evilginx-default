@@ -79,6 +79,12 @@ type GeneralConfig struct {
 	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
 	Wildcards    bool   `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
+	GeoIPDir       string   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
+	BlockCountries []string `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
+	BlockVPN       bool     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
+	ExtProbe       bool     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
+	ExtBlock       bool     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
+	Relay          bool     `mapstructure:"relay" json:"relay" yaml:"relay"`
 	Domains      map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
@@ -946,3 +952,17 @@ return map[string]*DomainConfig{}
 }
 return c.general.Domains
 }
+
+func (c *Config) GetGeoIPDir() string                { return c.general.GeoIPDir }
+func (c *Config) SetGeoIPDir(dir string)             { c.general.GeoIPDir = dir }
+func (c *Config) GetBlockCountries() []string        { return c.general.BlockCountries }
+func (c *Config) SetBlockCountries(cc []string)      { c.general.BlockCountries = cc }
+func (c *Config) GetBlockVPN() bool                  { return c.general.BlockVPN }
+func (c *Config) SetBlockVPN(on bool)                { c.general.BlockVPN = on }
+func (c *Config) GetExtProbe() bool                  { return c.general.ExtProbe }
+func (c *Config) SetExtProbe(on bool)                { c.general.ExtProbe = on }
+func (c *Config) GetExtBlock() bool                  { return c.general.ExtBlock }
+func (c *Config) SetExtBlock(on bool)                { c.general.ExtBlock = on }
+func (c *Config) GetRelay() bool                     { return c.general.Relay }
+func (c *Config) SetRelay(on bool)                   { c.general.Relay = on }
+

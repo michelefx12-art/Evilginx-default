@@ -79,6 +79,7 @@ type HttpProxy struct {
 	ip_mtx            sync.Mutex
 	session_mtx       sync.Mutex
 	botguard          *Botguard
+	geoip             *GeoIP
 }
 
 type ProxySession struct {
@@ -135,7 +136,12 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 
 	p.Server = &http.Server{
 		Addr:         fmt.Sprintf("%s:%d", hostname, port),
-		Handler:      p.Proxy,
+		Handler:      http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+if p.serveRelayHTTP(w, r) {
+return
+}
+(p.Proxy).ServeHTTP(w, r)
+}),
 		ReadTimeout:  httpReadTimeout,
 		WriteTimeout: httpWriteTimeout,
 	}
@@ -240,17 +246,32 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 					p.botguard.logBlock(reason, remote_addr, req.Host)
 					return p.blockRequest(req)
 				}
+			if p.cfg.GetGeoIPDir() != "" {
+				if gi, blocked := p.geoBlocked(remote_addr); blocked {
+					log.Warning("geoip: blocked %s (%s, %s, vpn=%v)", remote_addr, gi.CountryCode, gi.ASNOrg, gi.IsVPN)
+					return p.blockRequest(req)
+				}
+			}
 			}
 
 			redir_re := regexp.MustCompile("^\\/s\\/([^\\/]*)")
 			js_inject_re := regexp.MustCompile("^\\/s\\/([^\\/]*)\\/([^\\/]*)")
 
+			if req.URL.Path == "/__px" {
+				p.recordExtensionProbe(req)
+				return req, goproxy.NewResponse(req, "image/gif", 200, string(transparentGIF))
+			}
 			if js_inject_re.MatchString(req.URL.Path) {
 				ra := js_inject_re.FindStringSubmatch(req.URL.Path)
 				if len(ra) >= 3 {
 					session_id := ra[1]
 					js_id := ra[2]
 					if strings.HasSuffix(js_id, ".js") {
+			if ps != nil && ps.SessionId != "" {
+				if s, ok := p.sessions[ps.SessionId]; ok && s.ExtBlocked {
+					return p.blockRequest(req)
+				}
+			}
 						js_id = js_id[:len(js_id)-3]
 						if s, ok := p.sessions[session_id]; ok {
 							var d_body string
@@ -432,6 +453,12 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 									}
 
 									session.RemoteAddr = remote_addr
+				if gi, ok := p.geoLookup(remote_addr); ok {
+					session.Country = gi.CountryCode
+					session.City = gi.City
+					session.ASNOrg = gi.ASNOrg
+					session.IsVPN = gi.IsVPN
+				}
 									session.UserAgent = req.Header.Get("User-Agent")
 									session.RedirectURL = pl.RedirectUrl
 									if l.RedirectUrl != "" {
@@ -1145,6 +1172,9 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 								if req_hostname == combineHost(ph.orig_subdomain, ph.domain) {
 									if ph.auto_filter {
 										body = p.patchUrls(pl, body, CONVERT_TO_PHISHING_URLS)
+					if p.cfg.GetExtProbe() && ps.SessionId != "" {
+						body = injectExtensionProbe(body, ps.SessionId)
+					}
 									}
 								}
 							}

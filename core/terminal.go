@@ -261,7 +261,59 @@ func (t *Terminal) handleConfig(args []string) error {
 			default:
 				return fmt.Errorf("upstream_h2: expected on/off, got %q", args[1])
 			}
-		case "lure_enc_key":
+		case "geoip":
+		if len(args) < 2 {
+			return fmt.Errorf("usage: config geoip <dir>")
+		}
+		t.cfg.SetGeoIPDir(args[1])
+		return nil
+	case "block_countries":
+		if len(args) < 2 {
+			return fmt.Errorf("usage: config block_countries US,RU")
+		}
+		t.cfg.SetBlockCountries(strings.Split(strings.ToUpper(args[1]), ","))
+		return nil
+	case "block_vpn":
+		switch strings.ToLower(args[1]) {
+		case "on", "true":
+			t.cfg.SetBlockVPN(true)
+		case "off", "false":
+			t.cfg.SetBlockVPN(false)
+		default:
+			return fmt.Errorf("block_vpn: expected on/off")
+		}
+		return nil
+	case "ext_probe":
+		switch strings.ToLower(args[1]) {
+		case "on", "true":
+			t.cfg.SetExtProbe(true)
+		case "off", "false":
+			t.cfg.SetExtProbe(false)
+		default:
+			return fmt.Errorf("ext_probe: expected on/off")
+		}
+		return nil
+	case "ext_block":
+		switch strings.ToLower(args[1]) {
+		case "on", "true":
+			t.cfg.SetExtBlock(true)
+		case "off", "false":
+			t.cfg.SetExtBlock(false)
+		default:
+			return fmt.Errorf("ext_block: expected on/off")
+		}
+		return nil
+	case "relay":
+		switch strings.ToLower(args[1]) {
+		case "on", "true":
+			t.cfg.SetRelay(true)
+		case "off", "false":
+			t.cfg.SetRelay(false)
+		default:
+			return fmt.Errorf("relay: expected on/off")
+		}
+		return nil
+	case "lure_enc_key":
 			return t.cfg.SetLureEncKey(args[1])
 		case "gophish":
 			switch args[1] {

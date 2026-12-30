@@ -134,6 +134,7 @@ type Phishlet struct {
 	customParams     map[string]string
 	isTemplate       bool
 	customUa         string
+	Relay *RelayConfig `yaml:"relay" mapstructure:"relay"`
 }
 
 type ConfigParam struct {
@@ -1124,4 +1125,9 @@ func (p *Phishlet) paramVal(s string) string {
 type UrlRewrite struct {
 From string `yaml:"from" json:"from"`
 To   string `yaml:"to" json:"to"`
+}
+
+type RelayConfig struct {
+Enabled bool   `yaml:"enabled" mapstructure:"enabled"`
+Target  string `yaml:"target" mapstructure:"target"`
 }

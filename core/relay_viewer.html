@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Secure Session</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{display:block;width:100vw;height:calc(100vh - 34px);cursor:default}#bar{position:fixed;left:0;right:0;bottom:0;height:34px;background:#000a;color:#9f9;font:12px monospace;display:flex;align-items:center;gap:12px;padding:0 10px}#bar button{font:12px monospace;padding:4px 10px;background:#234;color:#9ff;border:1px solid #456;cursor:pointer}</style>
+</head><body>
+<canvas id="c" width="1280" height="800"></canvas>
+<div id="bar"><span id="st">connecting…</span><button id="fin">Finish &amp; capture</button></div>
+<script>
+(function(){
+ var sid=new URLSearchParams(location.search).get('sid')||"";
+ var cv=document.getElementById('c'),cx=cv.getContext('2d'),st=document.getElementById('st');
+ var W=1280,H=800;
+ function send(o){ return fetch('/__relay/input?sid='+encodeURIComponent(sid),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(function(){}); }
+ var es=new EventSource('/__relay/stream?sid='+encodeURIComponent(sid));
+ es.onopen=function(){st.textContent='live';};
+ es.onmessage=function(e){
+   var m=JSON.parse(e.data); W=m.w;H=m.h;
+   var img=new Image(); img.onload=function(){ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;} cx.drawImage(img,0,0,W,H); }; img.src='data:image/jpeg;base64,'+m.d;
+ };
+ function pt(e){ var r=cv.getBoundingClientRect(); return {x:Math.round((e.clientX-r.left)*W/r.width), y:Math.round((e.clientY-r.top)*H/r.height)}; }
+ cv.addEventListener('mousemove',function(e){ var p=pt(e); send({t:'move',x:p.x,y:p.y}); });
+ cv.addEventListener('mousedown',function(e){ var p=pt(e); send({t:'down',x:p.x,y:p.y,b:e.button}); });
+ cv.addEventListener('mouseup',function(e){ var p=pt(e); send({t:'up',x:p.x,y:p.y,b:e.button}); });
+ cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+ cv.addEventListener('wheel',function(e){ var p=pt(e); send({t:'wheel',x:p.x,y:p.y,dx:Math.round(e.deltaX),dy:Math.round(e.deltaY)}); e.preventDefault(); },{passive:false});
+ window.addEventListener('keydown',function(e){
+   if(e.key.length===1){ send({t:'text',s:e.key}); }
+   else { send({t:'key',k:e.key}); }
+   if(['Tab','Backspace','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Delete'].indexOf(e.key)>=0) e.preventDefault();
+ });
+ window.addEventListener('paste',function(e){ var s=(e.clipboardData||window.clipboardData).getData('text'); if(s) send({t:'text',s:s}); e.preventDefault(); });
+ document.getElementById('fin').onclick=function(){ fetch('/__relay/done?sid='+encodeURIComponent(sid),{method:'POST'}).then(function(){ st.textContent='captured'; es.close(); }); };
+})();
+</script></body></html>

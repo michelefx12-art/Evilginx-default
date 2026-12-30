@@ -145,6 +145,12 @@ github.com/mitchellh/mapstructure
 # github.com/mwitkow/go-http-dialer v0.0.0-20161116154839-378f744fb2b8
 ## explicit
 github.com/mwitkow/go-http-dialer
+# github.com/oschwald/geoip2-golang v1.13.0
+## explicit; go 1.21
+github.com/oschwald/geoip2-golang
+# github.com/oschwald/maxminddb-golang v1.13.0
+## explicit; go 1.21
+github.com/oschwald/maxminddb-golang
 # github.com/pelletier/go-toml v1.9.4
 ## explicit; go 1.12
 github.com/pelletier/go-toml
@@ -183,8 +189,6 @@ github.com/spf13/viper/internal/encoding/hcl
 github.com/spf13/viper/internal/encoding/json
 github.com/spf13/viper/internal/encoding/toml
 github.com/spf13/viper/internal/encoding/yaml
-# github.com/stretchr/testify v1.9.0
-## explicit; go 1.17
 # github.com/subosito/gotenv v1.2.0
 ## explicit
 github.com/subosito/gotenv

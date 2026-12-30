@@ -28,6 +28,14 @@ type Session struct {
 	DoneSignal     chan struct{}
 	RemoteAddr     string
 	UserAgent      string
+	Country        string
+	City           string
+	ASNOrg         string
+	IsVPN          bool
+	Probes         map[string]bool
+	ExtBlocked     bool
+	Relay          bool
+	RelayTarget    string
 }
 
 func NewSession(name string) (*Session, error) {

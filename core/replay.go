@@ -141,39 +141,22 @@ HTTPOnly: ct.HttpOnly,
 if ct.Path != "" {
 c.Path = ct.Path
 }
-if !ct.Expires.IsZero() {
-c.Expires = float64(ct.Expires.Unix())
-}
 out = append(out, c)
 }
 }
 return out
 }
-c := &proto.NetworkCookieParam{
-Name:     ct.Name,
-Value:    ct.Value,
-Domain:   ct.Domain,
-Path:     ct.Path,
-Secure:   true,
-HTTPOnly: ct.HttpOnly,
-}
-if c.Path == "" {
-c.Path = "/"
-}
-if !ct.Expires.IsZero() {
-c.Expires = float64(ct.Expires.Unix())
-}
-out = append(out, c)
-}
-return out
-}
-
-// replayDefaultURL picks a default navigation target for the session.
-// Tries: session's redirect URL, then the first auth URL of the phishlet,
-// then https://<cookie-domain>. Operators can override with `replay <id> <url>`.
 func (p *HttpProxy) replayDefaultURL(s *Session) string {
-if s.RedirectURL != "" {
-return s.RedirectURL
+	if s.RedirectURL != "" {
+		return s.RedirectURL
+	}
+	for domain := range s.CookieTokens {
+		if domain != "" {
+			d := strings.TrimPrefix(domain, ".")
+			return "https://" + d + "/"
+		}
+	}
+	return ""
 }
 for _, ct := range s.CookieTokens {
 if ct != nil && ct.Domain != "" {
