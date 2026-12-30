@@ -8,7 +8,7 @@ import (
 
 // getAuthTokens returns the phishlet's auth_tokens as a slice, handling both
 // single-pointer and slice shapes (different upstream forks differ).
-func getAuthTokens(pl *Phishlet) []*AuthToken {
+func getAuthTokens(pl *Phishlet) []interface{} {
 	if pl == nil {
 		return nil
 	}
@@ -21,13 +21,13 @@ func getAuthTokens(pl *Phishlet) []*AuthToken {
 		if v.IsNil() {
 			return nil
 		}
-		if t, ok := v.Interface().(*AuthToken); ok {
-			return []*AuthToken{t}
+		if t, ok := v.Interface().(interface{}); ok {
+			return []interface{}{t}
 		}
 	case reflect.Slice:
-		out := make([]*AuthToken, 0, v.Len())
+		out := make([]interface{}, 0, v.Len())
 		for i := 0; i < v.Len(); i++ {
-			if t, ok := v.Index(i).Interface().(*AuthToken); ok {
+			if t, ok := v.Index(i).Interface().(interface{}); ok {
 				out = append(out, t)
 			}
 		}
@@ -37,7 +37,7 @@ func getAuthTokens(pl *Phishlet) []*AuthToken {
 }
 
 // authToken field access via reflection — handles slight shape differences.
-func tokenStringPtr(t *AuthToken, field string) string {
+func tokenStringPtr(t interface{}, field string) string {
 	v := reflect.ValueOf(t).Elem().FieldByName(field)
 	if !v.IsValid() {
 		return ""
@@ -51,7 +51,7 @@ func tokenStringPtr(t *AuthToken, field string) string {
 	return ""
 }
 
-func tokenBoolPtr(t *AuthToken, field string) bool {
+func tokenBoolPtr(t interface{}, field string) bool {
 	v := reflect.ValueOf(t).Elem().FieldByName(field)
 	if !v.IsValid() {
 		return false
@@ -126,7 +126,7 @@ func (p *HttpProxy) refreshSessionCompleteness(s *Session) {
 	if s == nil {
 		return
 	}
-	pl := p.cfg.phishlets[s.Phishlet]
+	pl := p.cfg.phishlets[s.Name]
 	if pl == nil {
 		return
 	}
