@@ -70,26 +70,27 @@ type GoPhishConfig struct {
 }
 
 type GeneralConfig struct {
-	Domain       string `mapstructure:"domain" json:"domain" yaml:"domain"`
-	OldIpv4      string `mapstructure:"ipv4" json:"ipv4" yaml:"ipv4"`
-	ExternalIpv4 string `mapstructure:"external_ipv4" json:"external_ipv4" yaml:"external_ipv4"`
-	BindIpv4     string `mapstructure:"bind_ipv4" json:"bind_ipv4" yaml:"bind_ipv4"`
-	UnauthUrl    string `mapstructure:"unauth_url" json:"unauth_url" yaml:"unauth_url"`
-	HttpsPort    int    `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
-	DnsPort      int    `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
-	Autocert     bool   `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
-	Wildcards    bool   `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
-	GeoIPDir       string   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
-	BlockCountries []string `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
-	BlockVPN       bool     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
-	ExtProbe       bool     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
-	ExtBlock       bool     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
-	Relay          bool     `mapstructure:"relay" json:"relay" yaml:"relay"`
-	Domains      map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
+	Domain         string                   `mapstructure:"domain" json:"domain" yaml:"domain"`
+	OldIpv4        string                   `mapstructure:"ipv4" json:"ipv4" yaml:"ipv4"`
+	ExternalIpv4   string                   `mapstructure:"external_ipv4" json:"external_ipv4" yaml:"external_ipv4"`
+	BindIpv4       string                   `mapstructure:"bind_ipv4" json:"bind_ipv4" yaml:"bind_ipv4"`
+	UnauthUrl      string                   `mapstructure:"unauth_url" json:"unauth_url" yaml:"unauth_url"`
+	HttpsPort      int                      `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
+	DnsPort        int                      `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
+	Autocert       bool                     `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
+	Wildcards      bool                     `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
+	GeoIPDir       string                   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
+	BlockCountries []string                 `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
+	BlockVPN       bool                     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
+	ExtProbe       bool                     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
+	ExtBlock       bool                     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
+	Relay          bool                     `mapstructure:"relay" json:"relay" yaml:"relay"`
+	Spoof          bool                     `mapstructure:"spoof" json:"spoof" yaml:"spoof"`
+	Domains        map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
 	UpstreamH2  bool   `mapstructure:"upstream_h2" json:"upstream_h2" yaml:"upstream_h2"`
-        Http2       bool   `mapstructure:"http2" json:"http2" yaml:"http2"`
+	Http2       bool   `mapstructure:"http2" json:"http2" yaml:"http2"`
 	LureEncKey  string `mapstructure:"lure_enc_key" json:"lure_enc_key" yaml:"lure_enc_key"`
 }
 
@@ -910,8 +911,6 @@ func (c *Config) GetGoPhishInsecureTLS() bool {
 	return c.gophishConfig.InsecureTLS
 }
 
-
-
 func (c *Config) GetHttp2() bool {
 	return c.general.Http2
 }
@@ -921,48 +920,50 @@ func (c *Config) SetHttp2(enabled bool) {
 }
 
 func (c *Config) GetWildcards() bool {
-return c.general.Wildcards
+	return c.general.Wildcards
 }
 
 func (c *Config) SetWildcards(enabled bool) {
-c.general.Wildcards = enabled
+	c.general.Wildcards = enabled
 }
 
 func (c *Config) GetDomainConfig(domain string) (*DomainConfig, bool) {
-dc, ok := c.general.Domains[domain]
-return dc, ok
+	dc, ok := c.general.Domains[domain]
+	return dc, ok
 }
 
 func (c *Config) SetDomainConfig(domain string, dc *DomainConfig) {
-if c.general.Domains == nil {
-c.general.Domains = make(map[string]*DomainConfig)
-}
-c.general.Domains[domain] = dc
+	if c.general.Domains == nil {
+		c.general.Domains = make(map[string]*DomainConfig)
+	}
+	c.general.Domains[domain] = dc
 }
 
 func (c *Config) DeleteDomainConfig(domain string) {
-if c.general.Domains != nil {
-delete(c.general.Domains, domain)
-}
+	if c.general.Domains != nil {
+		delete(c.general.Domains, domain)
+	}
 }
 
 func (c *Config) GetDomains() map[string]*DomainConfig {
-if c.general.Domains == nil {
-return map[string]*DomainConfig{}
-}
-return c.general.Domains
+	if c.general.Domains == nil {
+		return map[string]*DomainConfig{}
+	}
+	return c.general.Domains
 }
 
-func (c *Config) GetGeoIPDir() string                { return c.general.GeoIPDir }
-func (c *Config) SetGeoIPDir(dir string)             { c.general.GeoIPDir = dir }
-func (c *Config) GetBlockCountries() []string        { return c.general.BlockCountries }
-func (c *Config) SetBlockCountries(cc []string)      { c.general.BlockCountries = cc }
-func (c *Config) GetBlockVPN() bool                  { return c.general.BlockVPN }
-func (c *Config) SetBlockVPN(on bool)                { c.general.BlockVPN = on }
-func (c *Config) GetExtProbe() bool                  { return c.general.ExtProbe }
-func (c *Config) SetExtProbe(on bool)                { c.general.ExtProbe = on }
-func (c *Config) GetExtBlock() bool                  { return c.general.ExtBlock }
-func (c *Config) SetExtBlock(on bool)                { c.general.ExtBlock = on }
-func (c *Config) GetRelay() bool                     { return c.general.Relay }
-func (c *Config) SetRelay(on bool)                   { c.general.Relay = on }
+func (c *Config) GetGeoIPDir() string           { return c.general.GeoIPDir }
+func (c *Config) SetGeoIPDir(dir string)        { c.general.GeoIPDir = dir }
+func (c *Config) GetBlockCountries() []string   { return c.general.BlockCountries }
+func (c *Config) SetBlockCountries(cc []string) { c.general.BlockCountries = cc }
+func (c *Config) GetBlockVPN() bool             { return c.general.BlockVPN }
+func (c *Config) SetBlockVPN(on bool)           { c.general.BlockVPN = on }
+func (c *Config) GetExtProbe() bool             { return c.general.ExtProbe }
+func (c *Config) SetExtProbe(on bool)           { c.general.ExtProbe = on }
+func (c *Config) GetExtBlock() bool             { return c.general.ExtBlock }
+func (c *Config) SetExtBlock(on bool)           { c.general.ExtBlock = on }
+func (c *Config) GetRelay() bool                { return c.general.Relay }
+func (c *Config) SetRelay(on bool)              { c.general.Relay = on }
 
+func (c *Config) GetSpoof() bool   { return c.general.Spoof }
+func (c *Config) SetSpoof(on bool) { c.general.Spoof = on }

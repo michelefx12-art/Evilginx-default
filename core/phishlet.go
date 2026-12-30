@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sys/engine/log"
 	"github.com/spf13/viper"
+	"github.com/sys/engine/log"
 )
 
 var AUTH_TOKEN_TYPES = []string{"cookie", "body", "http"}
@@ -107,7 +107,7 @@ type Intercept struct {
 }
 
 type Phishlet struct {
-	UrlRewrites []UrlRewrite `yaml:"url_rewrites" json:"url_rewrites"`
+	UrlRewrites      []UrlRewrite `yaml:"url_rewrites" json:"url_rewrites"`
 	Name             string
 	ParentName       string
 	Path             string
@@ -134,7 +134,8 @@ type Phishlet struct {
 	customParams     map[string]string
 	isTemplate       bool
 	customUa         string
-	Relay *RelayConfig `yaml:"relay" mapstructure:"relay"`
+	Relay            *RelayConfig `yaml:"relay" mapstructure:"relay"`
+	Ja4              *Ja4Config   `yaml:"ja4" mapstructure:"ja4"`
 }
 
 type ConfigParam struct {
@@ -1123,11 +1124,11 @@ func (p *Phishlet) paramVal(s string) string {
 }
 
 type UrlRewrite struct {
-From string `yaml:"from" json:"from"`
-To   string `yaml:"to" json:"to"`
+	From string `yaml:"from" json:"from"`
+	To   string `yaml:"to" json:"to"`
 }
 
 type RelayConfig struct {
-Enabled bool   `yaml:"enabled" mapstructure:"enabled"`
-Target  string `yaml:"target" mapstructure:"target"`
+	Enabled bool   `yaml:"enabled" mapstructure:"enabled"`
+	Target  string `yaml:"target" mapstructure:"target"`
 }

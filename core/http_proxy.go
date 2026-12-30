@@ -246,6 +246,10 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 					p.botguard.logBlock(reason, remote_addr, req.Host)
 					return p.blockRequest(req)
 				}
+				if ok, reason := p.checkJa4(remote_addr, req.Host); !ok {
+					p.botguard.logBlock(reason, remote_addr, req.Host)
+					return p.blockRequestSpoof(req)
+				}
 				if p.cfg.GetGeoIPDir() != "" {
 					if gi, blocked := p.geoBlocked(remote_addr); blocked {
 						log.Warning("geoip: blocked %s (%s, %s, vpn=%v)", remote_addr, gi.CountryCode, gi.ASNOrg, gi.IsVPN)
@@ -1618,6 +1622,7 @@ func (p *HttpProxy) httpsWorker() {
 		log.Fatal("%s", err)
 		return
 	}
+	p.sniListener = newJa4Listener(p.sniListener)
 
 	p.isRunning = true
 	for p.isRunning {

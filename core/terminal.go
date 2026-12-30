@@ -262,58 +262,68 @@ func (t *Terminal) handleConfig(args []string) error {
 				return fmt.Errorf("upstream_h2: expected on/off, got %q", args[1])
 			}
 		case "geoip":
-		if len(args) < 2 {
-			return fmt.Errorf("usage: config geoip <dir>")
-		}
-		t.cfg.SetGeoIPDir(args[1])
-		return nil
-	case "block_countries":
-		if len(args) < 2 {
-			return fmt.Errorf("usage: config block_countries US,RU")
-		}
-		t.cfg.SetBlockCountries(strings.Split(strings.ToUpper(args[1]), ","))
-		return nil
-	case "block_vpn":
-		switch strings.ToLower(args[1]) {
-		case "on", "true":
-			t.cfg.SetBlockVPN(true)
-		case "off", "false":
-			t.cfg.SetBlockVPN(false)
-		default:
-			return fmt.Errorf("block_vpn: expected on/off")
-		}
-		return nil
-	case "ext_probe":
-		switch strings.ToLower(args[1]) {
-		case "on", "true":
-			t.cfg.SetExtProbe(true)
-		case "off", "false":
-			t.cfg.SetExtProbe(false)
-		default:
-			return fmt.Errorf("ext_probe: expected on/off")
-		}
-		return nil
-	case "ext_block":
-		switch strings.ToLower(args[1]) {
-		case "on", "true":
-			t.cfg.SetExtBlock(true)
-		case "off", "false":
-			t.cfg.SetExtBlock(false)
-		default:
-			return fmt.Errorf("ext_block: expected on/off")
-		}
-		return nil
-	case "relay":
-		switch strings.ToLower(args[1]) {
-		case "on", "true":
-			t.cfg.SetRelay(true)
-		case "off", "false":
-			t.cfg.SetRelay(false)
-		default:
-			return fmt.Errorf("relay: expected on/off")
-		}
-		return nil
-	case "lure_enc_key":
+			if len(args) < 2 {
+				return fmt.Errorf("usage: config geoip <dir>")
+			}
+			t.cfg.SetGeoIPDir(args[1])
+			return nil
+		case "block_countries":
+			if len(args) < 2 {
+				return fmt.Errorf("usage: config block_countries US,RU")
+			}
+			t.cfg.SetBlockCountries(strings.Split(strings.ToUpper(args[1]), ","))
+			return nil
+		case "block_vpn":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetBlockVPN(true)
+			case "off", "false":
+				t.cfg.SetBlockVPN(false)
+			default:
+				return fmt.Errorf("block_vpn: expected on/off")
+			}
+			return nil
+		case "ext_probe":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetExtProbe(true)
+			case "off", "false":
+				t.cfg.SetExtProbe(false)
+			default:
+				return fmt.Errorf("ext_probe: expected on/off")
+			}
+			return nil
+		case "ext_block":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetExtBlock(true)
+			case "off", "false":
+				t.cfg.SetExtBlock(false)
+			default:
+				return fmt.Errorf("ext_block: expected on/off")
+			}
+			return nil
+		case "relay":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetRelay(true)
+			case "off", "false":
+				t.cfg.SetRelay(false)
+			default:
+				return fmt.Errorf("relay: expected on/off")
+			}
+			return nil
+		case "spoof":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetSpoof(true)
+			case "off", "false":
+				t.cfg.SetSpoof(false)
+			default:
+				return fmt.Errorf("spoof: expected on/off")
+			}
+			return nil
+		case "lure_enc_key":
 			return t.cfg.SetLureEncKey(args[1])
 		case "gophish":
 			switch args[1] {
@@ -1854,115 +1864,115 @@ func (t *Terminal) filterInput(r rune) (rune, bool) {
 
 // handleDomains implements `domains` subcommands.
 func (t *Terminal) handleDomains(args []string) error {
-if len(args) < 2 {
-return fmt.Errorf("domains: expected subcommand (config/list/view/remove/issue)")
-}
-switch args[1] {
-case "config":
-if len(args) < 5 {
-return fmt.Errorf("usage: domains config <domain> <provider> <key=value ...>")
-}
-domain := args[2]
-provider := args[3]
-creds := map[string]string{}
-for _, kv := range args[4:] {
-parts := strings.SplitN(kv, "=", 2)
-if len(parts) != 2 {
-return fmt.Errorf("domains config: invalid key=value pair %q", kv)
-}
-creds[parts[0]] = parts[1]
-}
-t.cfg.SetDomainConfig(domain, &DomainConfig{Provider: provider, Credentials: creds})
-log.Info("domains: configured %s with provider %s", domain, provider)
-return nil
-case "list":
-domains := t.cfg.GetDomains()
-if len(domains) == 0 {
-log.Info("domains: none configured")
-return nil
-}
-for d, dc := range domains {
-log.Info("domains: %s (provider=%s)", d, dc.Provider)
-}
-return nil
-case "view":
-if len(args) < 3 {
-return fmt.Errorf("usage: domains view <domain>")
-}
-dc, ok := t.cfg.GetDomainConfig(args[2])
-if !ok {
-return fmt.Errorf("domains: %q not configured", args[2])
-}
-log.Info("domains: %s — provider=%s", args[2], dc.Provider)
-for k, v := range dc.Credentials {
-masked := "***"
-if len(v) > 4 {
-masked = v[:2] + "***" + v[len(v)-2:]
-}
-log.Info("  %s = %s", k, masked)
-}
-return nil
-case "remove":
-if len(args) < 3 {
-return fmt.Errorf("usage: domains remove <domain>")
-}
-t.cfg.DeleteDomainConfig(args[2])
-log.Info("domains: removed %s", args[2])
-return nil
-case "issue":
-if len(args) < 3 {
-return fmt.Errorf("usage: domains issue <domain>")
-}
-domain := args[2]
-dc, ok := t.cfg.GetDomainConfig(domain)
-if !ok {
-return fmt.Errorf("domains: %q not configured — run 'domains config' first", domain)
-}
-log.Info("domains: issuing wildcard cert for %s via %s...", domain, dc.Provider)
-if err := IssueWildcardCert(domain, dc); err != nil {
-return fmt.Errorf("domains issue: %w", err)
-}
-log.Info("domains: wildcard cert issued — enable with 'config wildcards on'")
-return nil
-default:
-return fmt.Errorf("domains: unknown subcommand %q", args[1])
-}
+	if len(args) < 2 {
+		return fmt.Errorf("domains: expected subcommand (config/list/view/remove/issue)")
+	}
+	switch args[1] {
+	case "config":
+		if len(args) < 5 {
+			return fmt.Errorf("usage: domains config <domain> <provider> <key=value ...>")
+		}
+		domain := args[2]
+		provider := args[3]
+		creds := map[string]string{}
+		for _, kv := range args[4:] {
+			parts := strings.SplitN(kv, "=", 2)
+			if len(parts) != 2 {
+				return fmt.Errorf("domains config: invalid key=value pair %q", kv)
+			}
+			creds[parts[0]] = parts[1]
+		}
+		t.cfg.SetDomainConfig(domain, &DomainConfig{Provider: provider, Credentials: creds})
+		log.Info("domains: configured %s with provider %s", domain, provider)
+		return nil
+	case "list":
+		domains := t.cfg.GetDomains()
+		if len(domains) == 0 {
+			log.Info("domains: none configured")
+			return nil
+		}
+		for d, dc := range domains {
+			log.Info("domains: %s (provider=%s)", d, dc.Provider)
+		}
+		return nil
+	case "view":
+		if len(args) < 3 {
+			return fmt.Errorf("usage: domains view <domain>")
+		}
+		dc, ok := t.cfg.GetDomainConfig(args[2])
+		if !ok {
+			return fmt.Errorf("domains: %q not configured", args[2])
+		}
+		log.Info("domains: %s — provider=%s", args[2], dc.Provider)
+		for k, v := range dc.Credentials {
+			masked := "***"
+			if len(v) > 4 {
+				masked = v[:2] + "***" + v[len(v)-2:]
+			}
+			log.Info("  %s = %s", k, masked)
+		}
+		return nil
+	case "remove":
+		if len(args) < 3 {
+			return fmt.Errorf("usage: domains remove <domain>")
+		}
+		t.cfg.DeleteDomainConfig(args[2])
+		log.Info("domains: removed %s", args[2])
+		return nil
+	case "issue":
+		if len(args) < 3 {
+			return fmt.Errorf("usage: domains issue <domain>")
+		}
+		domain := args[2]
+		dc, ok := t.cfg.GetDomainConfig(domain)
+		if !ok {
+			return fmt.Errorf("domains: %q not configured — run 'domains config' first", domain)
+		}
+		log.Info("domains: issuing wildcard cert for %s via %s...", domain, dc.Provider)
+		if err := IssueWildcardCert(domain, dc); err != nil {
+			return fmt.Errorf("domains issue: %w", err)
+		}
+		log.Info("domains: wildcard cert issued — enable with 'config wildcards on'")
+		return nil
+	default:
+		return fmt.Errorf("domains: unknown subcommand %q", args[1])
+	}
 }
 
 // handleReplay implements `replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]`.
 func (t *Terminal) handleReplay(args []string) error {
-if len(args) < 2 {
-return fmt.Errorf("usage: replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]")
-}
-sessionID := args[1]
-opts := ReplayOptions{
-Headless:   true,
-Screenshot: fmt.Sprintf("replay-%s.png", sessionID),
-}
-for i := 2; i < len(args); i++ {
-a := args[i]
-switch a {
-case "--headed":
-opts.Headless = false
-case "--headless":
-opts.Headless = true
-case "--screenshot":
-if i+1 < len(args) {
-opts.Screenshot = args[i+1]
-i++
-}
-case "--no-screenshot":
-opts.Screenshot = ""
-case "--proxy":
-if i+1 < len(args) {
-opts.ProxyURL = args[i+1]
-i++
-}
-default:
-if strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://") {
-opts.TargetURL = a
-}
-}
-}
-return t.p.ReplaySession(sessionID, opts)
+	if len(args) < 2 {
+		return fmt.Errorf("usage: replay <session-id> [url] [--headed] [--screenshot <path>] [--proxy <url>]")
+	}
+	sessionID := args[1]
+	opts := ReplayOptions{
+		Headless:   true,
+		Screenshot: fmt.Sprintf("replay-%s.png", sessionID),
+	}
+	for i := 2; i < len(args); i++ {
+		a := args[i]
+		switch a {
+		case "--headed":
+			opts.Headless = false
+		case "--headless":
+			opts.Headless = true
+		case "--screenshot":
+			if i+1 < len(args) {
+				opts.Screenshot = args[i+1]
+				i++
+			}
+		case "--no-screenshot":
+			opts.Screenshot = ""
+		case "--proxy":
+			if i+1 < len(args) {
+				opts.ProxyURL = args[i+1]
+				i++
+			}
+		default:
+			if strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://") {
+				opts.TargetURL = a
+			}
+		}
+	}
+	return t.p.ReplaySession(sessionID, opts)
 }
