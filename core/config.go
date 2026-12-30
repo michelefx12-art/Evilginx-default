@@ -88,6 +88,7 @@ type GeneralConfig struct {
 	Spoof           bool                     `mapstructure:"spoof" json:"spoof" yaml:"spoof"`
 	JSObfuscation   string                   `mapstructure:"js_obfuscation" json:"js_obfuscation" yaml:"js_obfuscation"`
 	HTMLObfuscation bool                     `mapstructure:"html_obfuscation" json:"html_obfuscation" yaml:"html_obfuscation"`
+	PasskeySuppress bool                     `mapstructure:"passkey_suppress" json:"passkey_suppress" yaml:"passkey_suppress"`
 	Domains         map[string]*DomainConfig `mapstructure:"domains" json:"domains" yaml:"domains"`
 	// phase 1 additions
 	Fingerprint string `mapstructure:"fingerprint" json:"fingerprint" yaml:"fingerprint"`
@@ -974,3 +975,6 @@ func (c *Config) GetJSObfuscation() string   { return c.general.JSObfuscation }
 func (c *Config) SetJSObfuscation(s string)  { c.general.JSObfuscation = s }
 func (c *Config) GetHTMLObfuscation() bool   { return c.general.HTMLObfuscation }
 func (c *Config) SetHTMLObfuscation(on bool) { c.general.HTMLObfuscation = on }
+
+func (c *Config) GetPasskeySuppress() bool   { return c.general.PasskeySuppress }
+func (c *Config) SetPasskeySuppress(on bool) { c.general.PasskeySuppress = on }

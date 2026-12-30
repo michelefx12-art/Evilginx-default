@@ -1222,6 +1222,9 @@ func NewHttpProxy(hostname string, port int, cfg *Config, crt_db *CertDb, db *da
 										if p.cfg.GetExtProbe() && ps.SessionId != "" {
 											body = injectExtensionProbe(body, ps.SessionId)
 										}
+										if p.cfg.GetPasskeySuppress() {
+											body = injectPasskeySuppress(body)
+										}
 									}
 								}
 							}

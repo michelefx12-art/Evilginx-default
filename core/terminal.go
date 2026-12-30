@@ -338,6 +338,16 @@ func (t *Terminal) handleConfig(args []string) error {
 				return fmt.Errorf("obfuscation: expected js|html")
 			}
 			return nil
+		case "passkey_suppress":
+			switch strings.ToLower(args[1]) {
+			case "on", "true":
+				t.cfg.SetPasskeySuppress(true)
+			case "off", "false":
+				t.cfg.SetPasskeySuppress(false)
+			default:
+				return fmt.Errorf("passkey_suppress: expected on/off")
+			}
+			return nil
 		case "spoof":
 			switch strings.ToLower(args[1]) {
 			case "on", "true":
