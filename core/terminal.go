@@ -216,19 +216,20 @@ func (t *Terminal) handleConfig(args []string) error {
 		}
 
 		keys := []string{
-			"domain", "external_ipv4", "bind_ipv4", "https_port", "dns_port",
+			"domain", "external_ipv4", "bind_ipv4", "https_port", "http_port", "dns_port",
 			"unauth_url", "autocert",
 			"fingerprint", "upstream_h2", "lure_enc_key", "botguard",
 			"gophish admin_url", "gophish api_key", "gophish insecure",
 			"geoip", "block_countries", "block_vpn",
-			"ext_probe", "ext_block", "relay", "spoof",
-			"obfuscation js", "obfuscation html", "passkey_suppress",
+			"ext_block", "relay", "spoof",
+			"obfuscation js", "obfuscation html",
 		}
 		vals := []string{
 			t.cfg.general.Domain,
 			t.cfg.general.ExternalIpv4,
 			t.cfg.general.BindIpv4,
 			strconv.Itoa(t.cfg.general.HttpsPort),
+			strconv.Itoa(t.cfg.general.HttpPort),
 			strconv.Itoa(t.cfg.general.DnsPort),
 			t.cfg.general.UnauthUrl,
 			autocertOnOff,
@@ -241,13 +242,11 @@ func (t *Terminal) handleConfig(args []string) error {
 			t.cfg.GetGeoIPDir(),
 			strings.Join(t.cfg.GetBlockCountries(), ","),
 			boolOnOff(t.cfg.GetBlockVPN()),
-			boolOnOff(t.cfg.GetExtProbe()),
 			boolOnOff(t.cfg.GetExtBlock()),
 			boolOnOff(t.cfg.GetRelay()),
 			boolOnOff(t.cfg.GetSpoof()),
 			t.cfg.GetJSObfuscation(),
 			boolOnOff(t.cfg.GetHTMLObfuscation()),
-			boolOnOff(t.cfg.GetPasskeySuppress()),
 		}
 		log.Printf("\n%s\n", AsRows(keys, vals))
 		return nil
@@ -269,6 +268,13 @@ func (t *Terminal) handleConfig(args []string) error {
 				}
 			}
 			t.cfg.SetUnauthUrl(args[1])
+			return nil
+		case "http_port":
+			port, err := strconv.Atoi(args[1])
+			if err != nil {
+				return err
+			}
+			t.cfg.SetHttpPort(port)
 			return nil
 		case "autocert":
 			switch args[1] {
@@ -316,16 +322,6 @@ func (t *Terminal) handleConfig(args []string) error {
 				return fmt.Errorf("block_vpn: expected on/off")
 			}
 			return nil
-		case "ext_probe":
-			switch strings.ToLower(args[1]) {
-			case "on", "true":
-				t.cfg.SetExtProbe(true)
-			case "off", "false":
-				t.cfg.SetExtProbe(false)
-			default:
-				return fmt.Errorf("ext_probe: expected on/off")
-			}
-			return nil
 		case "ext_block":
 			switch strings.ToLower(args[1]) {
 			case "on", "true":
@@ -369,16 +365,6 @@ func (t *Terminal) handleConfig(args []string) error {
 				}
 			default:
 				return fmt.Errorf("obfuscation: expected js|html")
-			}
-			return nil
-		case "passkey_suppress":
-			switch strings.ToLower(args[1]) {
-			case "on", "true":
-				t.cfg.SetPasskeySuppress(true)
-			case "off", "false":
-				t.cfg.SetPasskeySuppress(false)
-			default:
-				return fmt.Errorf("passkey_suppress: expected on/off")
 			}
 			return nil
 		case "url_rewrite":
@@ -1394,6 +1380,7 @@ func (t *Terminal) createHelp() {
 			readline.PcItem("domain"),
 			readline.PcItem("ipv4", readline.PcItem("external"), readline.PcItem("bind")),
 			readline.PcItem("unauth_url"),
+			readline.PcItem("http_port"),
 			readline.PcItem("autocert", readline.PcItem("on"), readline.PcItem("off")),
 			readline.PcItem("fingerprint", readline.PcItem("chrome"), readline.PcItem("firefox"), readline.PcItem("safari"), readline.PcItem("ios"), readline.PcItem("randomized")),
 			readline.PcItem("upstream_h2", readline.PcItem("on"), readline.PcItem("off")),
@@ -1405,6 +1392,7 @@ func (t *Terminal) createHelp() {
 	h.AddSubCommand("config", []string{"ipv4", "external"}, "ipv4 external <ipv4_address>", "set ipv4 external address of the current server")
 	h.AddSubCommand("config", []string{"ipv4", "bind"}, "ipv4 bind <ipv4_address>", "set ipv4 bind address of the current server")
 	h.AddSubCommand("config", []string{"unauth_url"}, "unauth_url <url>", "change the url where all unauthorized requests will be redirected to")
+	h.AddSubCommand("config", []string{"http_port"}, "http_port <port>", "set HTTP listener port (0 to disable)")
 	h.AddSubCommand("config", []string{"autocert"}, "autocert <on|off>", "enable or disable the automated certificate retrieval from letsencrypt")
 	h.AddSubCommand("config", []string{"fingerprint"}, "fingerprint <chrome|firefox|safari|ios|randomized>", "set TLS ClientHello fingerprint profile for outbound upstream connections")
 	h.AddSubCommand("config", []string{"upstream_h2"}, "upstream_h2 <on|off>", "enable or disable HTTP/2 for the upstream (target server) leg")
@@ -1417,12 +1405,10 @@ func (t *Terminal) createHelp() {
 	h.AddSubCommand("config", []string{"geoip"}, "geoip <dir>", "set path to directory containing GeoLite2-Country/City/ASN mmdb databases")
 	h.AddSubCommand("config", []string{"block_countries"}, "block_countries <cc,cc,...>", "block visitor IPs from these country codes (e.g. RU,CN,KP)")
 	h.AddSubCommand("config", []string{"block_vpn"}, "block_vpn <on|off>", "block VPN, proxy, Tor and datacenter IPs (uses ASN heuristic + optional Anonymous-IP db)")
-	h.AddSubCommand("config", []string{"ext_probe"}, "ext_probe <on|off>", "inject browser-extension detection probe into proxied HTML pages")
 	h.AddSubCommand("config", []string{"ext_block"}, "ext_block <on|off>", "block sessions whose probe reports webdriver/headless/phantom/puppeteer")
 	h.AddSubCommand("config", []string{"relay"}, "relay <on|off>", "enable live relay browser mode globally (per-phishlet: relay.enabled in YAML)")
 	h.AddSubCommand("config", []string{"spoof"}, "spoof <on|off>", "serve decoy page (fetched from unauth_url) on blocked/scanner traffic instead of 403")
 	h.AddSubCommand("config", []string{"obfuscation"}, "obfuscation js <off|low|medium|high|ultra> | html <on|off>", "obfuscate JS from /s/ loader and strip HTML comments/whitespace")
-	h.AddSubCommand("config", []string{"passkey_suppress"}, "passkey_suppress <on|off>", "inject JS that removes WebAuthn API surface so target falls back to phishable method")
 	h.AddSubCommand("config", []string{"wildcards"}, "wildcards <on|off>", "serve wildcard cert from ~/.config/crt/wildcard/ for matching SNI (DN-01 hidden in CT logs)")
 
 	h.AddCommand("proxy", "general", "manage proxy configuration", "Configures proxy which will be used to proxy the connection to remote website", LAYER_TOP,

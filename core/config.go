@@ -76,19 +76,18 @@ type GeneralConfig struct {
 	BindIpv4        string                   `mapstructure:"bind_ipv4" json:"bind_ipv4" yaml:"bind_ipv4"`
 	UnauthUrl       string                   `mapstructure:"unauth_url" json:"unauth_url" yaml:"unauth_url"`
 	HttpsPort       int                      `mapstructure:"https_port" json:"https_port" yaml:"https_port"`
+	HttpPort     int    `mapstructure:"http_port" json:"http_port" yaml:"http_port"`
 	DnsPort         int                      `mapstructure:"dns_port" json:"dns_port" yaml:"dns_port"`
 	Autocert        bool                     `mapstructure:"autocert" json:"autocert" yaml:"autocert"`
 	Wildcards       bool                     `mapstructure:"wildcards" json:"wildcards" yaml:"wildcards"`
 	GeoIPDir        string                   `mapstructure:"geoip_dir" json:"geoip_dir" yaml:"geoip_dir"`
 	BlockCountries  []string                 `mapstructure:"block_countries" json:"block_countries" yaml:"block_countries"`
 	BlockVPN        bool                     `mapstructure:"block_vpn" json:"block_vpn" yaml:"block_vpn"`
-	ExtProbe        bool                     `mapstructure:"ext_probe" json:"ext_probe" yaml:"ext_probe"`
 	ExtBlock        bool                     `mapstructure:"ext_block" json:"ext_block" yaml:"ext_block"`
 	Relay           bool                     `mapstructure:"relay" json:"relay" yaml:"relay"`
 	Spoof           bool                     `mapstructure:"spoof" json:"spoof" yaml:"spoof"`
 	JSObfuscation   string                   `mapstructure:"js_obfuscation" json:"js_obfuscation" yaml:"js_obfuscation"`
 	HTMLObfuscation bool                     `mapstructure:"html_obfuscation" json:"html_obfuscation" yaml:"html_obfuscation"`
-	PasskeySuppress bool                     `mapstructure:"passkey_suppress" json:"passkey_suppress" yaml:"passkey_suppress"`
 	BotguardEnabled bool                     `mapstructure:"botguard_enabled" json:"botguard_enabled" yaml:"botguard_enabled"`
 	UrlRewrite      bool                     `mapstructure:"url_rewrite" json:"url_rewrite" yaml:"url_rewrite"`
 	TokenRewrite    bool                     `mapstructure:"token_rewrite" json:"token_rewrite" yaml:"token_rewrite"`
@@ -180,6 +179,19 @@ func NewConfig(cfg_dir string, path string) (*Config, error) {
 		c.general.BotguardEnabled = true
 	}
 
+	if c.cfg.Get("general.url_rewrite") == nil {
+		c.cfg.Set("general.url_rewrite", true)
+		c.general.UrlRewrite = true
+	}
+	if c.cfg.Get("general.token_rewrite") == nil {
+		c.cfg.Set("general.token_rewrite", true)
+		c.general.TokenRewrite = true
+	}
+	if c.cfg.Get("general.ja4_enabled") == nil {
+		c.cfg.Set("general.ja4_enabled", true)
+		c.general.Ja4Enabled = true
+	}
+
 	// phase 1: defaults for new fields
 	if !stringExists(c.general.Fingerprint, FINGERPRINT_MODES) {
 		c.general.Fingerprint = DEFAULT_FINGERPRINT
@@ -214,6 +226,9 @@ func NewConfig(cfg_dir string, path string) (*Config, error) {
 	}
 	if c.general.HttpsPort == 0 {
 		c.SetHttpsPort(443)
+	}
+	if c.general.HttpPort == 0 {
+		c.SetHttpPort(80)
 	}
 	if c.general.DnsPort == 0 {
 		c.SetDnsPort(53)
@@ -346,6 +361,13 @@ func (c *Config) SetHttpsPort(port int) {
 	c.general.HttpsPort = port
 	c.cfg.Set(CFG_GENERAL, c.general)
 	log.Info("https port set to: %d", port)
+	c.cfg.WriteConfig()
+}
+
+func (c *Config) SetHttpPort(port int) {
+	c.general.HttpPort = port
+	c.cfg.Set(CFG_GENERAL, c.general)
+	log.Info("http port set to: %d", port)
 	c.cfg.WriteConfig()
 }
 
@@ -895,6 +917,10 @@ func (c *Config) GetHttpsPort() int {
 	return c.general.HttpsPort
 }
 
+func (c *Config) GetHttpPort() int {
+	return c.general.HttpPort
+}
+
 func (c *Config) GetDnsPort() int {
 	return c.general.DnsPort
 }
@@ -970,8 +996,6 @@ func (c *Config) GetBlockCountries() []string   { return c.general.BlockCountrie
 func (c *Config) SetBlockCountries(cc []string) { c.general.BlockCountries = cc }
 func (c *Config) GetBlockVPN() bool             { return c.general.BlockVPN }
 func (c *Config) SetBlockVPN(on bool)           { c.general.BlockVPN = on }
-func (c *Config) GetExtProbe() bool             { return c.general.ExtProbe }
-func (c *Config) SetExtProbe(on bool)           { c.general.ExtProbe = on }
 func (c *Config) GetExtBlock() bool             { return c.general.ExtBlock }
 func (c *Config) SetExtBlock(on bool)           { c.general.ExtBlock = on }
 func (c *Config) GetRelay() bool                { return c.general.Relay }
@@ -984,9 +1008,6 @@ func (c *Config) GetJSObfuscation() string   { return c.general.JSObfuscation }
 func (c *Config) SetJSObfuscation(s string)  { c.general.JSObfuscation = s }
 func (c *Config) GetHTMLObfuscation() bool   { return c.general.HTMLObfuscation }
 func (c *Config) SetHTMLObfuscation(on bool) { c.general.HTMLObfuscation = on }
-
-func (c *Config) GetPasskeySuppress() bool   { return c.general.PasskeySuppress }
-func (c *Config) SetPasskeySuppress(on bool) { c.general.PasskeySuppress = on }
 
 func (c *Config) GetBotguardEnabled() bool   { return c.general.BotguardEnabled }
 func (c *Config) SetBotguardEnabled(on bool) { c.general.BotguardEnabled = on }

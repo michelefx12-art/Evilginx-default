@@ -204,6 +204,11 @@ type ConfigForcePost struct {
 	Type   *string                  `mapstructure:"type"`
 }
 
+type ConfigUrlRewrite struct {
+	From *string `mapstructure:"from"`
+	To   *string `mapstructure:"to"`
+}
+
 type ConfigLogin struct {
 	Domain *string `mapstructure:"domain"`
 	Path   *string `mapstructure:"path"`
@@ -239,6 +244,7 @@ type ConfigPhishlet struct {
 	LoginItem   *ConfigLogin       `mapstructure:"login"`
 	JsInject    *[]ConfigJsInject  `mapstructure:"js_inject"`
 	Intercept   *[]ConfigIntercept `mapstructure:"intercept"`
+	UrlRewrites *[]ConfigUrlRewrite `mapstructure:"url_rewrites"`
 }
 
 func NewPhishlet(site string, path string, customParams *map[string]string, cfg *Config) (*Phishlet, error) {
@@ -768,7 +774,19 @@ func (p *Phishlet) LoadFromFile(site string, path string, customParams *map[stri
 		}
 	}
 
-	if fp.LandingPath != nil {
+		if fp.UrlRewrites != nil {
+		for _, rw := range *fp.UrlRewrites {
+			if rw.From == nil || rw.To == nil {
+				continue
+			}
+			p.UrlRewrites = append(p.UrlRewrites, UrlRewrite{
+				From: p.paramVal(*rw.From),
+				To:   p.paramVal(*rw.To),
+			})
+		}
+	}
+
+if fp.LandingPath != nil {
 		p.landing_path = *fp.LandingPath
 		for n := range p.landing_path {
 			p.landing_path[n] = p.paramVal(p.landing_path[n])

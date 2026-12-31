@@ -45,11 +45,31 @@ func newFingerprintedTransport(proxyDial func(network, addr string) (net.Conn, e
 		if err != nil {
 			return nil, err
 		}
-		nextProtos := []string{"h2", "http/1.1"}
-                        if !upstreamH2 {
-                                nextProtos = []string{"http/1.1"}
-                        }
-                        uc := utls.UClient(rawConn, &utls.Config{InsecureSkipVerify: true, ServerName: host, NextProtos: nextProtos}, hello)
+		cfgTLS := &utls.Config{InsecureSkipVerify: true, ServerName: host}
+		var uc *utls.UConn
+		if !upstreamH2 {
+			// Strip h2 from the parrot spec's ALPN — utls.Config.NextProtos
+			// cannot override a baked-in ClientHelloID spec.
+			spec, serr := utls.UTLSIdToSpec(hello)
+			if serr != nil {
+				rawConn.Close()
+				return nil, serr
+			}
+			for _, ext := range spec.Extensions {
+				if alpn, ok := ext.(*utls.ALPNExtension); ok {
+					alpn.AlpnProtocols = []string{"http/1.1"}
+				}
+			}
+			cfgTLS.NextProtos = []string{"http/1.1"}
+			uc = utls.UClient(rawConn, cfgTLS, utls.HelloCustom)
+			if aerr := uc.ApplyPreset(&spec); aerr != nil {
+				rawConn.Close()
+				return nil, aerr
+			}
+		} else {
+			cfgTLS.NextProtos = []string{"h2", "http/1.1"}
+			uc = utls.UClient(rawConn, cfgTLS, hello)
+		}
 		uc.SetSNI(host)
 		if err := uc.HandshakeContext(ctx); err != nil {
 			rawConn.Close()
